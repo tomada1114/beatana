@@ -3,9 +3,9 @@
 Binding values for Beatana. `apps/web/src/theme/tokens.ts` holds the same values as
 code; `docs/design/design-direction.md` is the research record this was written from.
 
-Not applied yet: `apps/web/src/theme/tokens.ts` and `docs/design/contrast-pairs.json`
-still hold the sample's values. The design-token issue applies this lock to both in one
-change and removes this line.
+`tokens.ts` also keeps the template sample board's colours (`colors.sampleTile0`–
+`sampleTile3`, `colors.sampleGlyphOnTile`, each with a contrast pair) and its sizes
+until #8 deletes the sample; they are not part of this lock and go with it.
 
 ## Direction
 

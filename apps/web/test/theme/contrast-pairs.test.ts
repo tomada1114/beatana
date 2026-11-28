@@ -133,7 +133,7 @@ describe("contrast pairs", () => {
     expect(contrastProblems(colors, pairsFile)).toEqual([]);
   });
 
-  it("measures the ratios the design direction records", () => {
+  it("measures the ratios the design lock records", () => {
     const measured = Object.fromEntries(
       pairs.map((p) => {
         const palette: Readonly<Record<string, Colour>> = colors;
@@ -146,22 +146,34 @@ describe("contrast pairs", () => {
       }),
     );
     expect(measured).toEqual({
-      "text on bg": "16.15",
-      "text on surface": "14.18",
-      "textMuted on bg": "8.14",
-      "textMuted on surface": "7.14",
-      "accent on bg (control, focus)": "7.77",
-      "accent on surface (focus ring)": "6.82",
-      "onAccent on accent (button label)": "7.77",
-      "tile0 on surface": "6.99",
-      "tile1 on surface": "4.53",
-      "tile1 on bg": "5.16",
-      "tile2 on surface": "4.60",
-      "tile3 on surface": "5.14",
-      "glyphOnTile on tile0": "7.96",
-      "glyphOnTile on tile1": "5.16",
-      "glyphOnTile on tile2": "5.24",
-      "glyphOnTile on tile3": "5.86",
+      "text / bg": "17.31",
+      "text / surface": "16.00",
+      "text / surfaceRaised": "14.55",
+      "text / control (button label)": "13.34",
+      "textMuted / bg": "7.10",
+      "textMuted / surface": "6.56",
+      "textMuted / surfaceRaised": "5.97",
+      "accent / bg (primary button)": "5.01",
+      "accent / surface (focus ring, spirit gauge)": "4.63",
+      "accent / surfaceRaised (focus ring on Pick)": "4.21",
+      "onAccent / accent (button label)": "5.11",
+      "onAccentSoft / accentSoft (tag label)": "9.40",
+      "danger / surface (announcement digit)": "8.74",
+      "danger / bg (neutral column)": "9.46",
+      "health / surface (health bar)": "7.99",
+      "enemyBar / surface (enemy health bar)": "14.07",
+      "controlBorder / bg (control outline)": "3.87",
+      "controlBorder / surface (cell grid, slot outline)": "3.58",
+      "controlBorder / surfaceRaised (card outline)": "3.25",
+      "sampleTile0 / surface (sample, #8)": "8.02",
+      "sampleTile1 / surface (sample, #8)": "5.20",
+      "sampleTile1 / bg (sample, #8)": "5.62",
+      "sampleTile2 / surface (sample, #8)": "5.28",
+      "sampleTile3 / surface (sample, #8)": "5.90",
+      "sampleGlyphOnTile / sampleTile0 (sample, #8)": "7.96",
+      "sampleGlyphOnTile / sampleTile1 (sample, #8)": "5.16",
+      "sampleGlyphOnTile / sampleTile2 (sample, #8)": "5.24",
+      "sampleGlyphOnTile / sampleTile3 (sample, #8)": "5.86",
     });
   });
 });

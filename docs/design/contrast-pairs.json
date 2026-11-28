@@ -1,48 +1,145 @@
 [
-  { "name": "text on bg", "fg": "text", "bg": "bg", "kind": "text" },
-  { "name": "text on surface", "fg": "text", "bg": "surface", "kind": "text" },
-  { "name": "textMuted on bg", "fg": "textMuted", "bg": "bg", "kind": "text" },
+  { "name": "text / bg", "fg": "text", "bg": "bg", "kind": "text" },
+  { "name": "text / surface", "fg": "text", "bg": "surface", "kind": "text" },
   {
-    "name": "textMuted on surface",
-    "fg": "textMuted",
-    "bg": "surface",
+    "name": "text / surfaceRaised",
+    "fg": "text",
+    "bg": "surfaceRaised",
     "kind": "text"
   },
-  { "name": "accent on bg (control, focus)", "fg": "accent", "bg": "bg", "kind": "ui" },
   {
-    "name": "accent on surface (focus ring)",
+    "name": "text / control (button label)",
+    "fg": "text",
+    "bg": "control",
+    "kind": "text"
+  },
+  { "name": "textMuted / bg", "fg": "textMuted", "bg": "bg", "kind": "text" },
+  { "name": "textMuted / surface", "fg": "textMuted", "bg": "surface", "kind": "text" },
+  {
+    "name": "textMuted / surfaceRaised",
+    "fg": "textMuted",
+    "bg": "surfaceRaised",
+    "kind": "text"
+  },
+  { "name": "accent / bg (primary button)", "fg": "accent", "bg": "bg", "kind": "ui" },
+  {
+    "name": "accent / surface (focus ring, spirit gauge)",
     "fg": "accent",
     "bg": "surface",
     "kind": "ui"
   },
   {
-    "name": "onAccent on accent (button label)",
+    "name": "accent / surfaceRaised (focus ring on Pick)",
+    "fg": "accent",
+    "bg": "surfaceRaised",
+    "kind": "ui"
+  },
+  {
+    "name": "onAccent / accent (button label)",
     "fg": "onAccent",
     "bg": "accent",
     "kind": "text"
   },
-  { "name": "tile0 on surface", "fg": "tile0", "bg": "surface", "kind": "ui" },
-  { "name": "tile1 on surface", "fg": "tile1", "bg": "surface", "kind": "ui" },
-  { "name": "tile1 on bg", "fg": "tile1", "bg": "bg", "kind": "ui" },
-  { "name": "tile2 on surface", "fg": "tile2", "bg": "surface", "kind": "ui" },
-  { "name": "tile3 on surface", "fg": "tile3", "bg": "surface", "kind": "ui" },
   {
-    "name": "glyphOnTile on tile0",
-    "fg": "glyphOnTile",
-    "bg": "tile0",
+    "name": "onAccentSoft / accentSoft (tag label)",
+    "fg": "onAccentSoft",
+    "bg": "accentSoft",
     "kind": "text"
   },
   {
-    "name": "glyphOnTile on tile1",
-    "fg": "glyphOnTile",
-    "bg": "tile1",
+    "name": "danger / surface (announcement digit)",
+    "fg": "danger",
+    "bg": "surface",
     "kind": "text"
   },
   {
-    "name": "glyphOnTile on tile2",
-    "fg": "glyphOnTile",
-    "bg": "tile2",
+    "name": "danger / bg (neutral column)",
+    "fg": "danger",
+    "bg": "bg",
     "kind": "text"
   },
-  { "name": "glyphOnTile on tile3", "fg": "glyphOnTile", "bg": "tile3", "kind": "text" }
+  {
+    "name": "health / surface (health bar)",
+    "fg": "health",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "enemyBar / surface (enemy health bar)",
+    "fg": "enemyBar",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "controlBorder / bg (control outline)",
+    "fg": "controlBorder",
+    "bg": "bg",
+    "kind": "ui"
+  },
+  {
+    "name": "controlBorder / surface (cell grid, slot outline)",
+    "fg": "controlBorder",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "controlBorder / surfaceRaised (card outline)",
+    "fg": "controlBorder",
+    "bg": "surfaceRaised",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleTile0 / surface (sample, #8)",
+    "fg": "sampleTile0",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleTile1 / surface (sample, #8)",
+    "fg": "sampleTile1",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleTile1 / bg (sample, #8)",
+    "fg": "sampleTile1",
+    "bg": "bg",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleTile2 / surface (sample, #8)",
+    "fg": "sampleTile2",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleTile3 / surface (sample, #8)",
+    "fg": "sampleTile3",
+    "bg": "surface",
+    "kind": "ui"
+  },
+  {
+    "name": "sampleGlyphOnTile / sampleTile0 (sample, #8)",
+    "fg": "sampleGlyphOnTile",
+    "bg": "sampleTile0",
+    "kind": "text"
+  },
+  {
+    "name": "sampleGlyphOnTile / sampleTile1 (sample, #8)",
+    "fg": "sampleGlyphOnTile",
+    "bg": "sampleTile1",
+    "kind": "text"
+  },
+  {
+    "name": "sampleGlyphOnTile / sampleTile2 (sample, #8)",
+    "fg": "sampleGlyphOnTile",
+    "bg": "sampleTile2",
+    "kind": "text"
+  },
+  {
+    "name": "sampleGlyphOnTile / sampleTile3 (sample, #8)",
+    "fg": "sampleGlyphOnTile",
+    "bg": "sampleTile3",
+    "kind": "text"
+  }
 ]

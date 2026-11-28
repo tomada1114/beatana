@@ -3,9 +3,6 @@
 The record the design lock is written from. The binding copy is the `designing-ui`
 skill's `references/design-lock.md` together with `apps/web/src/theme/tokens.ts`.
 
-Not applied yet: `apps/web/src/theme/tokens.ts` and `docs/design/contrast-pairs.json`
-still hold the template sample's values until the design-token issue lands.
-
 ## Direction
 
 - **Primary reference:** design-atlas `pulse-track` — a near-black ground, one
