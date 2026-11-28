@@ -11,7 +11,8 @@ import {
 import { GAME_SLUG, GAME_TITLE } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
 import { colors, layout, radius, space, type } from "../theme/tokens.js";
-import { isActivation, moveFocus, resultLines } from "../view/board-view.js";
+import { resultLines } from "../view/board-view.js";
+import { isActivation, moveFocus } from "../view/focus.js";
 
 import { SceneKey, practiceSeed, type PlayData, type ResultData } from "./keys.js";
 import {

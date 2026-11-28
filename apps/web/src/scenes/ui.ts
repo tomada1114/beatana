@@ -1,6 +1,6 @@
 import * as Phaser from "phaser";
 
-import { channels, focusRect } from "../view/board-view.js";
+import { channels, focusRect } from "../view/focus.js";
 import { colors, layout, motion, radius, space, type } from "../theme/tokens.js";
 
 /** A text style from the tokens. */

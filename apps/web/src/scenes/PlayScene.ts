@@ -9,11 +9,11 @@ import {
   CURSOR_START,
   boardRect,
   cellCenter,
-  isActivation,
   moveCursor,
   toView,
   type Direction,
 } from "../view/board-view.js";
+import { isActivation } from "../view/focus.js";
 
 import { SceneKey, type PlayData, type ResultData } from "./keys.js";
 import {
