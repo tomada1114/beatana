@@ -19,6 +19,16 @@ const STEPS: ReadonlyMap<string, Cell> = new Map([
   ["back", { col: -1, row: 0 }],
 ]);
 
+// A move arrives as JSON, so an unknown kind is checked at runtime before the
+// exhaustive switch below.
+const MOVE_KINDS: ReadonlySet<string> = new Set<Move["t"]>([
+  "move",
+  "strike",
+  "charge",
+  "parry",
+  "wait",
+]);
+
 /**
  * Reads a move against the state: the action to play, or why there is none.
  *
@@ -30,6 +40,9 @@ const STEPS: ReadonlyMap<string, Cell> = new Map([
 function actionOf(state: State, move: Move): Action | InvalidMoveReason {
   if (state.phase !== "battle") {
     return "game-over";
+  }
+  if (!MOVE_KINDS.has(move.t)) {
+    return "cell-out-of-range";
   }
   switch (move.t) {
     case "move": {
@@ -45,8 +58,6 @@ function actionOf(state: State, move: Move): Action | InvalidMoveReason {
     case "parry":
     case "wait":
       return move;
-    default:
-      return "cell-out-of-range";
   }
 }
 
