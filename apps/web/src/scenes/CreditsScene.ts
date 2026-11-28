@@ -15,6 +15,7 @@ import {
   fadeIn,
   fadeTo,
   markScene,
+  onKeyDown,
   textStyle,
 } from "./ui.js";
 
@@ -97,7 +98,7 @@ export class CreditsScene extends Phaser.Scene {
       if (pointer.isDown) scrollBy(pointer.prevPosition.y - pointer.y);
     });
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
-    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+    onKeyDown(this, (event) => {
       if (isActivation(event)) {
         back.activate();
         return;

@@ -1,18 +1,4 @@
-import { expect as baseExpect, test, type Page } from "@playwright/test";
-
-/** Waits two animation frames, so the game has handled the keys sent so far. */
-async function settle(page: Page): Promise<void> {
-  await page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => {
-          requestAnimationFrame(() => {
-            resolve();
-          });
-        });
-      }),
-  );
-}
+import { expect as baseExpect, test } from "@playwright/test";
 
 test("the built game boots, starts Practice with the blade, and plays one beat", async ({
   page,
@@ -36,10 +22,7 @@ test("the built game boots, starts Practice with the blade, and plays one beat",
   });
 
   // Play daily is focused; one Down reaches Practice.
-  // Phaser can deliver a key again on a later frame while the next key is queued
-  // (a follow-up), so the focus move settles before Enter.
   await page.keyboard.press("ArrowDown");
-  await settle(page);
   await page.keyboard.press("Enter");
 
   // Each scene names itself once its key listener exists, so a press sent
@@ -77,15 +60,39 @@ test("Title opens Credits, which lists the font, and Esc returns", async ({ page
 
   // Play daily, Practice, then Credits.
   await page.keyboard.press("ArrowDown");
-  await settle(page);
   await page.keyboard.press("ArrowDown");
-  await settle(page);
   await page.keyboard.press("Enter");
   await baseExpect(page.locator('body[data-scene="credits"]')).toBeAttached();
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Escape");
   await baseExpect(page.locator('body[data-scene="title"]')).toBeAttached();
   baseExpect(errors).toEqual([]);
+});
+
+test("Down and Enter within one frame on Title move focus once and open Practice", async ({
+  page,
+}) => {
+  await page.goto("./");
+  await baseExpect(page.locator('body[data-ready="true"]')).toBeAttached({
+    timeout: 10_000,
+  });
+  // Playwright's presses land in one frame only sometimes; four events sent in
+  // one task always do, which is when Phaser used to deliver a key twice.
+  await page.evaluate(() => {
+    const keys = [
+      { key: "ArrowDown", code: "ArrowDown", keyCode: 40 },
+      { key: "Enter", code: "Enter", keyCode: 13 },
+    ];
+    for (const init of keys) {
+      for (const type of ["keydown", "keyup"]) {
+        window.dispatchEvent(new KeyboardEvent(type, { ...init, bubbles: true }));
+      }
+    }
+  });
+  await baseExpect(page.locator("body[data-scene]")).toHaveAttribute(
+    "data-scene",
+    "weapon-select",
+  );
 });
 
 test("a font that fails to load shows Boot's retry prompt with a warning", async ({

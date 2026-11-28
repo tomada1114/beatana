@@ -4,6 +4,7 @@ import { prefersReducedMotion } from "../platform/reduced-motion.js";
 import { colors, layout, radius, space, type } from "../theme/tokens.js";
 import { sceneFadeMs } from "../view/feedback.js";
 import { channels, focusRect } from "../view/focus.js";
+import { createFirstDelivery } from "../view/key-delivery.js";
 
 /** A text style from the tokens. */
 export function textStyle(
@@ -130,6 +131,24 @@ export function onTap(zone: Phaser.GameObjects.Zone, activate: () => void): void
 
 /** Keys the scenes use that would otherwise scroll a host page around an iframe. */
 export const CAPTURED_KEYS = "UP,DOWN,LEFT,RIGHT,SPACE";
+
+/**
+ * Calls `handle` once per DOM `keydown` while the scene runs. Register every
+ * scene's key listener through this rather than `input.keyboard.on("keydown")`,
+ * which repeats an event when another key arrives in the same frame.
+ */
+export function onKeyDown(
+  scene: Phaser.Scene,
+  handle: (event: KeyboardEvent) => void,
+): void {
+  const first = createFirstDelivery();
+  scene.input.keyboard?.on(
+    Phaser.Input.Keyboard.Events.ANY_KEY_DOWN,
+    (event: KeyboardEvent) => {
+      if (first(event)) handle(event);
+    },
+  );
+}
 
 /** Strokes the focus ring around a control: `accent`, `layout.focusOffset` outside it. */
 export function strokeFocusRing(graphics: Phaser.GameObjects.Graphics, box: Box): void {

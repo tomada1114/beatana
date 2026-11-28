@@ -18,6 +18,7 @@ import {
   fadeIn,
   fadeTo,
   markScene,
+  onKeyDown,
   type Button,
 } from "./ui.js";
 
@@ -113,7 +114,7 @@ export class ResultScene extends Phaser.Scene {
       if (button) ring.show(button);
     };
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
-    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+    onKeyDown(this, (event) => {
       if (this.shareBox !== null && event.target === this.shareBox) return;
       if (isActivation(event)) {
         buttons[focused]?.activate();
