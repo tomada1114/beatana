@@ -8,6 +8,7 @@ export {
   type WeaponId,
 } from "./config.js";
 export { createGame } from "./create.js";
+export { replay, type ReplayRecord, type ReplayResult } from "./replay.js";
 export { applyMove, canApply, isOver, score } from "./rules.js";
 export type {
   BeatEvent,
