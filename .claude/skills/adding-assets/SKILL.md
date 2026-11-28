@@ -15,14 +15,12 @@ licences, and the credits file. **Does not own:** colours, sizes, and the type s
 (`designing-ui`); how a scene draws a sprite (`building-scenes`); the budget script and
 its limits (`integrating-portals`).
 
-Not applied yet: no asset ships. The first asset issue adds the files, the credits file,
-and the loader calls, and removes this line.
-
 ## Where files live
 
-- Every shipped asset sits under apps/web/public/assets/ (created by that issue) and is
-  loaded by a relative URL such as `assets/sprites/player.png`. Vite copies `public/` as
-  is, and `base: "./"` keeps every URL relative, which the portal requires.
+- Every shipped asset sits under apps/web/public/assets/, by kind (`fonts/`,
+  `sprites/`), and is loaded by a relative URL such as `assets/sprites/player.png`. Vite
+  copies `public/` as is, and `base: "./"` keeps every URL relative, which the portal
+  requires.
 - Boot loads all of them in `preload()`, behind its progress bar: sprites with
   `this.load.spritesheet`, the font with
   `this.load.font("DotGothic16", url, "truetype")` (both in the installed Phaser 4.2.1's
@@ -39,10 +37,11 @@ and the loader calls, and removes this line.
   licence stated differently in two places is not used until the author's own page
   settles it.
 - Every asset — CC0 included — has an entry in one credits file,
-  apps/web/src/credits/credits.json (created by the first asset issue): name, author,
-  source URL, licence, and the date the licence was read. The Credits screen is drawn
-  from that file, so the two cannot differ. The licence text that must travel with the
-  asset (OFL.txt for the font) ships beside it under the assets folder.
+  apps/web/src/credits/credits.json: kind (`sprite` or `font`), name, author, source
+  URL, licence, and the date the licence was read; `parseCredits` in
+  apps/web/src/view/credits-view.ts rejects an incomplete entry. The Credits screen is
+  drawn from that file, so the two cannot differ. The licence text that must travel with
+  the asset (OFL.txt for the font) ships beside it under the assets folder.
 - What no pack covers is a placeholder drawn in code at the pack's sprite size. A
   placeholder needs no credit; replacing it with an asset adds the entry in the same
   change.

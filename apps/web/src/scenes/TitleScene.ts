@@ -76,6 +76,15 @@ export class TitleScene extends Phaser.Scene {
           this.leave({ seed: practiceSeed() });
         },
       }),
+      addButton(this, {
+        x: cx,
+        y: top + pitch * 2,
+        width: layout.buttonWidth,
+        label: strings.credits,
+        activate: () => {
+          this.leave();
+        },
+      }),
     ];
     addText(
       this,
@@ -122,10 +131,12 @@ export class TitleScene extends Phaser.Scene {
     document.body.dataset["ready"] = "true";
   }
 
-  private leave(start: RunStart): void {
+  /** Starts a run with `start`, or opens Credits when it is omitted. */
+  private leave(start?: RunStart): void {
     if (this.leaving) return;
     this.leaving = true;
     delete document.body.dataset["ready"];
-    fadeTo(this, SceneKey.weaponSelect, start);
+    if (start === undefined) fadeTo(this, SceneKey.credits);
+    else fadeTo(this, SceneKey.weaponSelect, start);
   }
 }
