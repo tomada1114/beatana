@@ -79,7 +79,10 @@ belongs to the caller: [worktree-parallelism.md](references/worktree-parallelism
 ### 3. Implement
 
 One issue produces one branch and one PR, starting from the verified default branch. Run
-the confirmed baseline once per checkout and save the log. Use
+the confirmed baseline once per checkout and save the log. `architect` designs and
+`executor` implements: a foundational issue first gets a read-only
+[foundation-design.md](references/agents/foundation-design.md) pass whose judged brief
+becomes the implementation's decisions. Use
 [implementation.md](references/agents/implementation.md) for authorized delegation, with
 [delegation-templates.md](references/delegation-templates.md) and
 [cost-discipline.md](references/cost-discipline.md). Use models available on the host;
