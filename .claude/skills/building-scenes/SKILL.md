@@ -107,7 +107,7 @@ changing a scene. This skill holds the judgment they leave to the code.
   strike, X charge, C parry, Space wait, Esc pause). `battleInput` maps them by
   `event.code`, so an input method or Caps Lock cannot change the map, and ignores an
   auto-repeat. Boot's retry accepts a tap, Enter or Space.
-- A scene's key listener goes through `onKeyDown` in `scenes/ui.ts`, never
+- A scene's key listener goes through `onKeyDown` in `apps/web/src/scenes/ui.ts`, never
   `input.keyboard.on("keydown")`: Phaser replays every key event queued earlier in the
   same frame each time another key arrives, so a bare listener moves focus or plays a
   beat twice on a fast Down + Enter.
