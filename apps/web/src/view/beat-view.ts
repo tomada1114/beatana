@@ -10,12 +10,20 @@ import { cellCenter, type Point } from "./battle-layout.js";
  */
 export const BEAT_MS = motion.enemyDelayMs + motion.enemyMs;
 
-/** A hit to show: its target, where the target stands, and the damage. */
+/**
+ * What dealt a hit: the player's strike (`full` at a full charge, or what
+ * counts as one), a parry's counter, a sub-weapon, or an enemy's attack on
+ * the player.
+ */
+export type HitCause = "strike" | "full" | "counter" | "sub" | "attack";
+
+/** A hit to show: its target, what dealt it, where the target stands, and the damage. */
 export interface HitView {
   readonly target: "enemy" | "player";
   /** The enemy hit, or the enemy whose attack hit the player: an index in `State.enemies`. */
   readonly enemy: number;
   readonly damage: number;
+  readonly cause: HitCause;
   readonly at: Point;
 }
 
@@ -40,8 +48,26 @@ export interface BeatView {
 
 function hitOf(
   event: Extract<core.BeatEvent, { readonly t: "hit" }>,
+  cause: HitCause,
 ): Omit<HitView, "at"> {
-  return { target: event.target, enemy: event.enemy, damage: event.damage };
+  return { target: event.target, enemy: event.enemy, damage: event.damage, cause };
+}
+
+/**
+ * Whether a strike from `state` is a full charge.
+ *
+ * @remarks
+ * A copy of core's rule (`strike` in `battle/rules.ts`, `frontFull` in
+ * `kitOf`): the `hit` event does not say. The beat-view tests play real
+ * strikes through `applyMove`, so a change to the rule fails them.
+ */
+function strikesFull(state: core.State): boolean {
+  const { player, config, build } = state;
+  return (
+    player.charge >= config.player.chargeMax ||
+    (player.col === config.board.territory &&
+      build.main.some((weapon) => weapon.id === "drawcut"))
+  );
 }
 
 /**
@@ -56,9 +82,18 @@ export function toBeatView(before: core.State, after: core.State): BeatView {
   const standing = before.enemies.map((enemy) => cellCenter(enemy.col, enemy.row));
   const enemySteps: { enemy: number; to: Point }[] = [];
   const hits: HitView[] = [];
+  const strike: HitCause = strikesFull(before) ? "full" : "strike";
   let health = before.player.health;
   let spirit = 0;
+  // The player's action comes first in a beat and only a strike reports
+  // anything, so the hits before any other event are the strike's; every
+  // sub-weapon reports its `fire` before its hits.
+  let leading = true;
+  let parried: number | null = null;
   for (const event of after.lastBeat) {
+    const countered = parried;
+    parried = null;
+    if (event.t !== "hit") leading = false;
     switch (event.t) {
       case "step": {
         const cell = cellCenter(event.col, event.row);
@@ -68,16 +103,23 @@ export function toBeatView(before: core.State, after: core.State): BeatView {
       }
       case "hit":
         if (event.target === "enemy") {
-          hits.push({ ...hitOf(event), at: standing[event.enemy] ?? to });
+          const cause = leading
+            ? strike
+            : countered === event.enemy
+              ? "counter"
+              : "sub";
+          hits.push({ ...hitOf(event, cause), at: standing[event.enemy] ?? to });
         } else if (health > 0) {
           health = Math.max(0, health - event.damage);
-          hits.push({ ...hitOf(event), at: to });
+          hits.push({ ...hitOf(event, "attack"), at: to });
         }
         break;
       case "spirit":
         spirit += event.amount;
         break;
       case "parry":
+        parried = event.enemy;
+        break;
       case "announce":
       case "land":
       case "fire":
