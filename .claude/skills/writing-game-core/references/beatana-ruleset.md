@@ -4,15 +4,11 @@ The shape the game's rules take in `packages/core`. The values (health, damage, 
 weights) are in `docs/product/requirements.md` §3 and become `BEATANA_CONFIG`; this page
 fixes the structure that is expensive to change once goldens exist.
 
-Not applied yet: the code still runs the sample. The first game issue implements this
-page, replaces the sample (`starting-an-app`), and removes this line.
-
 ## Three random streams
 
 - The run has three xoshiro128** generators, each with its own four words in `State`:
-  `lineup`, `offers`, and `enemy`. Each is seeded through splitmix32 from the run seed
-  mixed with its stream index (0, 1, 2); the exact mix is frozen by the first golden
-  values.
+  `lineup`, `offers`, and `enemy`. The run seed's own generator draws three values, and
+  each seeds one stream through splitmix32, in that order; the golden values freeze it.
 - `lineup` is drawn only inside `createGame`: all five battles' enemy kinds and start
   cells, up front. Two players on the same Daily seed meet the same line-ups however
   many beats they spend.
@@ -74,8 +70,7 @@ In this order, inside one `applyMove` of a `battle` move:
 
 - `BEATANA_CONFIG` holds every tuning value as JSON integers: player health, damage per
   column, charge, parry, enemy tables (health, moves, weights, cycles), battle sizes,
-  gauge values, item tables. `RULES_VERSION` fixes it, as `SAMPLE_CONFIG` is fixed
-  today.
+  gauge values, item tables. `RULES_VERSION` fixes it.
 - Half damage is `Math.floor(x / 2)` with a floor of 1; nothing in the rules needs a
   float.
 - `score(state)` is the spirit earned in the run, plus remaining health × 10 when the

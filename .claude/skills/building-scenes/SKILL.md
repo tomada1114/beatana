@@ -1,13 +1,14 @@
 ---
 name: building-scenes
 description: >
-  Use when writing or reviewing apps/web/src/main.ts or apps/web/src/scenes/** (Boot,
-  Title, WeaponSelect, Battle and its Pick overlay, Interlude, Result, Credits, or the
-  sample's PlayScene): a Phaser 4 API, Scale.FIT, a tween, pointer or keyboard input,
-  the beat input buffer, animating state.lastBeat, the Japanese strings module, scene
-  transitions and start data, the Copy result fallback, document.body.dataset.ready or
-  .scene, the #debug-moves mirror the e2e smoke test reads, a Phaser 3 API that no
-  longer type-checks, or a scene that holds rule logic or mutates state.
+  Use when writing or reviewing apps/web/src/main.ts, apps/web/src/scenes/** (Boot,
+  Title, WeaponSelect, Battle and its Pick overlay, Interlude, Result, Credits) or the
+  view helpers under apps/web/src/view/**: a Phaser 4 API, Scale.FIT, a tween, pointer
+  or keyboard input, the beat input buffer, animating state.lastBeat, the Japanese
+  strings module, scene transitions and start data, the Copy result fallback,
+  document.body.dataset.ready or .scene, the #debug-moves mirror the e2e smoke test
+  reads, a Phaser 3 API that no longer type-checks, or a scene that holds rule logic or
+  mutates state.
 ---
 
 # Building Scenes
@@ -32,57 +33,69 @@ changing a scene. This skill holds the judgment they leave to the code.
 - Beatana's scenes are Boot, Title, WeaponSelect, Battle, Interlude, Result and Credits
   — one per screen in `docs/product/ux-flows.md`, except Pick, which Battle draws as an
   overlay: the beat buffer and the run's `State` then have one owner, and a cleared
-  buffer cannot leak into a pick. Until the first game issue lands, the code still has
-  the sample's Boot, Title, Play and Result.
+  buffer cannot leak into a pick. Boot, Title, WeaponSelect, Battle, Interlude and
+  Result exist; until the Pick overlay does, Battle takes the first option of every pick
+  itself (`takeFirstOptions` in `apps/web/src/run/run.ts`, one call).
 - Boot loads the sprites and the font behind a progress bar (asset rules: **REQUIRED:**
   `adding-assets`) and, on a failed asset, shows a retry prompt. What each other screen
   offers is in the UX flows. A Practice Result has no best line, no "New best!" and no
   Copy result.
 - No `Platform` method is called before `init()` resolves.
 - Platform events fire from these call sites: Boot's preload start (`loadingStart`),
-  Title first becoming interactive (`loadingStop`, once), a board becoming playable in
-  Play (`gameplayStart`), entering Result and Back from Play (`gameplayStop`, never
-  twice in a row; Result → Title sends nothing), and Result on a new Daily best
-  (`happytime`). When each one is allowed to fire: **REQUIRED:** `integrating-portals`.
+  Title first becoming interactive (`loadingStop`, once), Battle 1 becoming playable
+  (`gameplayStart`; none between battles), Battle as the run ends and giving up
+  (`gameplayStop`, never twice in a row; Result → Title sends nothing), and Result on a
+  new Daily best (`happytime`). When each one is allowed to fire: **REQUIRED:**
+  `integrating-portals`.
 - The daily day is taken in UTC once, when Title first opens in the session, and stays
   fixed for the session, even past midnight; the best key uses the same day. The
   Practice seed is picked here, in `apps/web`, with
   `crypto.getRandomValues(new Uint32Array(1))[0]`, and passed to core as an integer.
   Core never reads either. **BACKGROUND:** `writing-game-core`.
-- Pass the seed, the mode, and the outcome to the next scene as plain start data. A
-  module-level mutable "current game" outlives the scene that owns it and leaks one run
-  into the next.
-- Scene fade 150 ms; no transition longer than 300 ms. When the board ends, Play waits
+- Pass the run to the next scene as plain start data: Title hands WeaponSelect a
+  `RunStart` (a Practice seed, or the Daily's day), and WeaponSelect, Battle, Interlude
+  and Result hand on a `Run` (`seed`, `day`, the core `State`, the moves played), both
+  from `apps/web/src/run/run.ts`. A module-level mutable "current game" outlives the
+  scene that owns it and leaks one run into the next. A scene instance is reused, so
+  `init()` resets every field.
+- Scene fade 150 ms; no transition longer than 300 ms. When a battle ends, Battle waits
   `layout.resultPauseMs` (300 ms) on the final board — a pause, not a transition — and
-  then fades into Result.
+  then fades into Interlude, or into Result when the run is over.
 
 ## Rendering from state
 
-- A scene keeps the current core `State` and the list of moves played; the replay record
-  `{ v: RULES_VERSION, seed, config, moves }` is built from those two and nothing else.
-- The board on screen is a function of `State`. A pure helper outside
-  `apps/web/src/scenes/` (a `toView(state)`-style view model: kind, glyph, colour token
-  per cell) does the mapping and carries the unit tests; the scene only draws what it
-  returns.
+- A scene keeps the `Run`: the current core `State` and the list of moves played. The
+  replay record `{ v: RULES_VERSION, seed, config, moves }` is built from those two and
+  nothing else (`replayRecord`).
+- What a screen shows is a function of `State`. A pure helper under `apps/web/src/view/`
+  does the mapping and carries the unit tests, and the scene only draws what it returns:
+  `toBattleView` (cells with their announcement, units, HUD, slots, the Parry
+  highlight), `toBeatView` (what one beat moved and hit), `weaponCards`,
+  `toInterludeView`, `toResultView`, with the positions in `battle-layout.ts`. A new
+  screen or overlay adds its own helper there.
 - A scene never decides a rule. Neighbour logic, the solved check, and the score come
   from core (`applyMove`, `isOver`, `score`). A second copy of a rule in a scene drifts
   from the one a replay checks.
-- On input: check `canApply(state, move)` (the sample checks the cell range and
-  `!isOver(state)`), then `state = applyMove(state, move)`, push the move, redraw, and
-  animate what `state.lastBeat` lists — hits, damage numbers, "+n", sub-weapon fire. The
-  guard comes first because an invalid input does nothing visible; catching
-  `ERR_INVALID_MOVE` as control flow hides real bugs. The one-input buffer and its
-  clearing rules are in `docs/design/ux-guidelines.md` § Input.
+- On input: check `canApply(state, move)`, then `state = applyMove(state, move)`, push
+  the move (`play` in `run.ts` does the three), redraw, and animate what
+  `state.lastBeat` lists — hits, damage numbers, "+n", sub-weapon fire — through
+  `toBeatView`. The guard comes first because an invalid input does nothing visible;
+  catching `ERR_INVALID_MOVE` as control flow hides real bugs. The one-input buffer
+  (`createBeatBuffer`) and its clearing rules are in `docs/design/ux-guidelines.md` §
+  Input; a held input is checked again when it is played, not when it is stored.
+- A beat that brings the player to 0 health can still list later hits on the player.
+  `toBeatView` leaves those out, so a fallen player is hit once; a hit the afterguard
+  took down to 0 damage stays in.
 - Never mutate `State`, even "just for the animation". Tween display objects, not state.
 - Health, score, gauge and counters update in the same frame as the move.
 - Characters are sprites drawn at an integer `layout.spriteScale`; chrome is flat fills
   and outlines; what no asset covers is a placeholder drawn in code. Every colour, size,
   and duration comes from `apps/web/src/theme/tokens.ts`. **REQUIRED:** `designing-ui`
   for any value.
-- Player-facing text is Japanese and lives in one strings module under
-  apps/web/src/strings/ (created by the first game issue), keyed by an English id;
-  scenes never write a string literal the player reads. No i18n library: one language
-  ships, and a second is a second module with the same keys.
+- Player-facing text is Japanese and lives in one strings module,
+  `apps/web/src/strings/ja.ts`, keyed by an English id; scenes and view helpers never
+  write a string literal the player reads, the share text's item names included. No i18n
+  library: one language ships, and a second is a second module with the same keys.
 - Leaving and returning to the tab resumes the same board. Nothing resets, and no
   platform event fires, on a visibility change.
 
@@ -91,14 +104,15 @@ changing a scene. This skill holds the judgment they leave to the code.
 - Every action works by pointer (mouse and touch) and by keyboard. Pointer and keyboard
   feed the same path to one core move, so the two can never disagree about a move.
 - Keys and focus order per screen are in `docs/product/ux-flows.md` (Battle: arrows, Z
-  strike, X charge, C parry, Space wait, Esc pause). Boot's retry accepts a tap, Enter
-  or Space.
+  strike, X charge, C parry, Space wait, Esc pause). `battleInput` maps them by
+  `event.code`, so an input method or Caps Lock cannot change the map, and ignores an
+  auto-repeat. Boot's retry accepts a tap, Enter or Space.
 - Tap targets are at least `layout.tapMin` (88×88) design pixels. No drag, long-press,
   double-tap, or hover-only affordance; a game that adds one adds a keyboard path in the
   same change.
-- Focus is visible whenever the keyboard is in use: a `layout.focusRing` (2 px) ring in
-  `accent`, drawn `layout.focusOffset` (4 px) outside the tile or button, in the gap on
-  `surface`, never against the tile's edge. **BACKGROUND:** `designing-ui`.
+- Focus is visible whenever the keyboard is in use: a `layout.focusRing` ring in
+  `accent`, drawn `layout.focusOffset` outside the control, never against its edge.
+  **BACKGROUND:** `designing-ui`.
 - Invalid input — outside the board, after the board ended — does nothing visible. No
   error sound, no shake.
 
@@ -118,19 +132,21 @@ changing a scene. This skill holds the judgment they leave to the code.
   ends, and not before the first frame Title can be clicked.
 - `document.body.dataset.scene = "battle"` is set in Battle's `create()` right after its
   key listener is registered, and deleted when the run ends or the scene shuts down.
-  (The sample sets `"play"` in Play until the first game issue.)
-- `#debug-moves` holds the run's beat count as text (the sample: its move count). It is
-  present in every build, `aria-hidden="true"` and visually hidden. Update it in the
-  same place the on-canvas state is redrawn, so the two cannot drift.
+  Title, WeaponSelect, Interlude and Result name themselves the same way (`"title"`,
+  `"weapon-select"`, `"interlude"`, `"result"`, through `markScene`), so a browser test
+  waits for a screen's own listener before it sends a key.
+- `#debug-moves` holds the run's beat count as text: its battle moves, not the weapon
+  move, a take or a continue. It is present in every build, `aria-hidden="true"` and
+  visually hidden. Update it in the same place the on-canvas state is redrawn, so the
+  two cannot drift.
 - The boot smoke test (`tests/e2e/`, Playwright on Chromium against `vite preview` of
   the local build in `apps/web/dist`, port `E2E_PORT` (default 4173),
   `strictPort: true`) waits for `body[data-ready="true"]` within 10 s, fails on any
   `console.error` or page error, then starts Practice, presses Enter on WeaponSelect,
   waits for `body[data-scene="battle"]`, presses Space (wait) once, and expects
-  `#debug-moves` to go from 0 to 1. The first game issue changes the test from the
-  sample's path (`data-scene="play"`, Enter) to this one. Keep the path working when
-  Title, WeaponSelect or Battle changes, or change the test in the same PR. An expected,
-  handled failure logs `console.warn`, never `console.error`.
+  `#debug-moves` to go from 0 to 1. Keep the path working when Title, WeaponSelect or
+  Battle changes, or change the test in the same PR. An expected, handled failure logs
+  `console.warn`, never `console.error`.
 - `apps/web/src/main.ts` and `apps/web/src/scenes/**` have no unit coverage floor; the
   smoke test covers them. (`apps/web/src/platform/dom-loader.ts` is the third exclusion;
   `integrating-portals` owns it.) Logic worth testing moves into a pure helper outside

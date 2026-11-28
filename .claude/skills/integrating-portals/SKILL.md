@@ -39,8 +39,9 @@ two scripts follow (`.claude/rules/scripts.md`); wiring a script into `pnpm chec
 - When each event fires — the single home for these rules:
   - `loadingStart` when Boot's preload starts; `loadingStop` once, when Title first
     becomes interactive.
-  - `gameplayStart` every time a board becomes playable: daily, Practice, Again.
-  - `gameplayStop` at every break: on entering Result and when Back leaves Play, never
+  - `gameplayStart` every time a run's first battle becomes playable: Daily, Practice,
+    Again. None between the battles of a run.
+  - `gameplayStop` at every break: when the run ends and when the player gives up, never
     twice in a row. Leaving Result for Title sends nothing. Never on tab blur — the
     portal handles that.
   - `happytime` only when the stored Daily best increased; Practice never calls it. It
@@ -86,10 +87,10 @@ two scripts follow (`.claude/rules/scripts.md`); wiring a script into `pnpm chec
 - Callers never wrap storage in try/catch. A failed write means the best score is not
   kept; the game shows no error, hides "Best", and keeps playing.
 - The daily best is stored under `<slug>:best:<YYYY-MM-DD>` (the session's day, fixed at
-  the first Title open) as a positive integer with no upper bound (the sample's is
-  1–20). A Daily score is a new best when `score > 0` and either no best is stored or
-  `score >` the stored best; 0 is never stored. Practice has no best. The slug prefix
-  keeps one game's keys apart from any other game served from the same origin.
+  the first Title open) as a positive integer with no upper bound. A Daily score is a
+  new best when `score > 0` and either no best is stored or `score >` the stored best; 0
+  is never stored. Practice has no best. The slug prefix keeps one game's keys apart
+  from any other game served from the same origin.
 - `<slug>:hintsSeen` holds `"1"` once the first battle's three hints have all been
   dismissed, so they show on a device's first run only. Unreadable storage shows them
   again; that is harmless. These two are the only keys: no run state is stored, since
