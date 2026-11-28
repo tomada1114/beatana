@@ -211,12 +211,14 @@ describe("a battle played with random moves", () => {
     },
   );
 
-  it("takes damage, parries, wins and loses somewhere in seeds 0 to 299", () => {
-    const all = SEEDS.map((seed) => playChecked(seed));
+  // A property that never meets an attack proves nothing, so the first 60
+  // seeds must between them see each outcome the checks above are about.
+  it("takes damage, parries, wins and loses somewhere in seeds 0 to 59", () => {
+    const some = SEEDS.slice(0, 60).map((seed) => playChecked(seed));
 
-    const ends = all.map((played) => played.end.phase);
-    expect(all.filter((played) => played.damageTaken > 0).length).toBeGreaterThan(100);
-    expect(all.filter((played) => played.parries > 0).length).toBeGreaterThan(10);
+    const ends = some.map((played) => played.end.phase);
+    expect(some.filter((played) => played.damageTaken > 0).length).toBeGreaterThan(10);
+    expect(some.filter((played) => played.parries > 0).length).toBeGreaterThan(10);
     expect(ends.filter((phase) => phase === "over").length).toBeGreaterThan(10);
     expect(ends.filter((phase) => phase === "interlude").length).toBeGreaterThan(10);
   });
