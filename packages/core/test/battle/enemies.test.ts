@@ -9,7 +9,7 @@ import {
   type State,
 } from "../../src/battle/index.js";
 
-import { attackOf, enemyOf, rowCells, stateOf } from "./helpers.js";
+import { attackOf, enemyOf, rowCells, stateOf, streamAt } from "./helpers.js";
 
 const WAIT: Move = { t: "wait" };
 
@@ -445,8 +445,10 @@ describe("a defeated enemy", () => {
   });
 });
 
-// The draws of a beat are the generator's values after the first, which the
-// stream keeps. From prng.test.ts, seed 0 continues 44971166, 2521387044,
+// A stream named by a seed stands one value into that seed's sequence, so the
+// draws of a beat are the generator's values after the first, and the stream
+// the beat leaves stands where its draws ended: a move is one value, a step's
+// cell one more. From prng.test.ts, seed 0 continues 44971166, 2521387044,
 // 3848737593; seed 1 continues 2174103013, 3814759091, 2092745082, 1865176206;
 // seed 0xFFFFFFFF continues 1825856343. A move is drawn from 4 weights, so it is
 // the value's low two bits: 0 or 1 attacks, 2 steps, 3 pauses.
@@ -463,7 +465,7 @@ describe("a regular enemy's draw", () => {
       timer: 3,
       announced: [attackOf("thrust", rowCells(2, 5), 2)],
     });
-    expect(next.streams).toStrictEqual({ enemy: 393288148 });
+    expect(next.streams).toStrictEqual({ enemy: streamAt(1, 2) });
   });
 
   it("is a pause on seed 4294967295", () => {
@@ -476,7 +478,7 @@ describe("a regular enemy's draw", () => {
 
     expect(next.enemies[0]).toMatchObject({ col: 6, row: 2, timer: 3, announced: [] });
     expect(next.lastBeat).toStrictEqual([]);
-    expect(next.streams).toStrictEqual({ enemy: 4104197751 });
+    expect(next.streams).toStrictEqual({ enemy: streamAt(0xffffffff, 2) });
   });
 
   it("is a step up on seed 0, taken 1 beat later", () => {
@@ -494,7 +496,7 @@ describe("a regular enemy's draw", () => {
       announced: [{ t: "step", to: { col: 6, row: 1 }, beats: 1 }],
     });
     expect(drawn?.lastBeat).toStrictEqual([]);
-    expect(drawn?.streams).toStrictEqual({ enemy: 1789933344 });
+    expect(drawn?.streams).toStrictEqual({ enemy: streamAt(0, 3) });
     expect(stepped?.enemies[0]).toMatchObject({
       col: 6,
       row: 1,
@@ -523,6 +525,8 @@ describe("a regular enemy's draw", () => {
       [{ t: "step", to: { col: 6, row: 2 }, beats: 1 }],
     ]);
     expect(next.enemies.map((enemy) => enemy.timer)).toStrictEqual([3, 2, 4]);
+    // An attack, a pause, a step and the step's cell: four values.
+    expect(next.streams).toStrictEqual({ enemy: streamAt(1, 5) });
   });
 
   it("skips an enemy whose cycle has not come round on seed 1", () => {

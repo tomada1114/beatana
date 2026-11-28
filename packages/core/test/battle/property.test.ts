@@ -84,7 +84,7 @@ function playChecked(seed: number): Played {
   const start = createBattle(BATTLE_CONFIG, {
     health: 10,
     enemies: lineupOf(prng),
-    enemyStream: seed,
+    enemyStream: createPrng(seed).state(),
   });
   const moves: Move[] = [];
   let state = start;

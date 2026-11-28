@@ -6,7 +6,8 @@ export {
   type EnemyKind,
 } from "./config.js";
 export { createBattle, type BattleSetup, type EnemySpawn } from "./create.js";
-export { applyMove, canApply } from "./rules.js";
+export { plainKit, type Arena, type Beat, type Kit, type Strike } from "./beat.js";
+export { applyMove, canApply, playBeat, type BeatParts } from "./rules.js";
 export type {
   Announced,
   AnnouncedAttack,

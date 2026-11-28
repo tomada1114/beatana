@@ -1,10 +1,10 @@
 import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
+import { resumePrng } from "../prng.js";
 
-import { hurtEnemy, openBeat, type Beat } from "./beat.js";
+import { hitRow, openBeat, plainKit, type Arena, type Beat } from "./beat.js";
 import { isPlayerCell } from "./board.js";
 import { advanceEnemies } from "./enemies.js";
-import type { Cell, Move, Phase, State } from "./state.js";
-import { openStream } from "./stream.js";
+import type { BeatEvent, Cell, Move, Phase, State } from "./state.js";
 
 /** A move found legal: a step carries the cell it leads to. */
 type Action =
@@ -37,7 +37,7 @@ const MOVE_KINDS: ReadonlySet<string> = new Set<Move["t"]>([
  * for a state that is not in a battle, `cell-out-of-range` for a step off the
  * territory and for a move that is not a battle move.
  */
-function actionOf(state: State, move: Move): Action | InvalidMoveReason {
+function actionOf(state: Arena, move: Move): Action | InvalidMoveReason {
   if (state.phase !== "battle") {
     return "game-over";
   }
@@ -62,19 +62,19 @@ function actionOf(state: State, move: Move): Action | InvalidMoveReason {
 }
 
 function strike(beat: Beat): void {
-  const { player, config } = beat;
-  const { strikeDamage, chargeDamage, chargeMax } = config.player;
+  const { player, config, kit } = beat;
+  const { chargeMax } = config.player;
+  const full =
+    player.charge >= chargeMax ||
+    (kit.frontFull && player.col === config.board.territory);
+  const charged = full ? Math.max(chargeMax, player.charge) : player.charge;
   // A slice, not an index: a column the table does not list adds nothing.
-  const damage = strikeDamage
+  const damage = kit.strikeDamage
     .slice(player.col - 1, player.col)
-    .reduce((sum, byColumn) => sum + byColumn, chargeDamage * player.charge);
-  const inRow = [...beat.enemies.entries()]
-    .filter(([, enemy]) => enemy.health > 0 && enemy.row === player.row)
-    .sort(([, first], [, second]) => first.col - second.col);
-  const reached = player.charge >= chargeMax ? inRow : inRow.slice(0, 1);
-  for (const [index, enemy] of reached) {
-    hurtEnemy(beat, index, enemy, damage);
-  }
+    .reduce((sum, byColumn) => sum + byColumn, kit.chargeDamage * charged);
+  const reach = full ? beat.enemies.length : kit.reach;
+  const hits = hitRow(beat, player.row, damage, reach);
+  beat.strike = { col: player.col, damage, reach, hits, full };
   player.charge = 0;
 }
 
@@ -99,14 +99,12 @@ function act(beat: Beat, action: Action): void {
   }
 }
 
-function fireSubWeapons(): void {
-  // Step 2 of a beat. No sub-weapon exists yet: the build fires the ones due
-  // here, after the player's action and before any enemy advances.
-}
-
-function fillGauge(): void {
-  // Step 4 of a beat. No gauge exists yet: the run adds the spirit the beat
-  // earned here, before the end check.
+/** What a beat is played with, beside the state and the move. */
+export interface BeatParts extends Pick<Beat, "kit" | "prng" | "events"> {
+  /** Step 2 of a beat: each sub-weapon due fires. */
+  readonly fireSubWeapons: (beat: Beat) => void;
+  /** Step 4 of a beat: the spirit the beat earned is added. */
+  readonly fillGauge: (beat: Beat) => void;
 }
 
 function phaseAfter(beat: Beat): Phase {
@@ -124,13 +122,43 @@ function phaseAfter(beat: Beat): Phase {
  * The only legality check: `applyMove` throws exactly when this is false, and
  * a move it refuses spends no beat.
  */
-export function canApply(state: State, move: Move): boolean {
+export function canApply(state: Arena, move: Move): boolean {
   return typeof actionOf(state, move) !== "string";
 }
 
 /**
- * Plays one beat: the player's action, the sub-weapons due, every enemy's
- * advance, the gauge, then the end check, in that order.
+ * Plays the first four steps of a beat on a copy of the state, in the order
+ * the rules fix: the player's action, the sub-weapons due, every enemy's
+ * advance, then the gauge.
+ *
+ * @remarks
+ * The one place the order of a beat lives: a bare battle and the run both
+ * play through it, and each then reads the end of the beat off the copy.
+ *
+ * @returns The copy as the beat left it; `state` is left unchanged.
+ * @throws InvalidMoveError (`ERR_INVALID_MOVE`) exactly when
+ *   `canApply(state, move)` is false.
+ */
+export function playBeat(state: Arena, move: Move, parts: BeatParts): Beat {
+  const action = actionOf(state, move);
+  if (typeof action === "string") {
+    throw new InvalidMoveError(action);
+  }
+  const beat = openBeat(state, parts);
+  act(beat, action);
+  parts.fireSubWeapons(beat);
+  advanceEnemies(beat);
+  parts.fillGauge(beat);
+  return beat;
+}
+
+function nothing(): void {
+  // A bare battle has no build: no sub-weapon fires and no gauge fills.
+}
+
+/**
+ * Plays one beat of a bare battle: the player's action, every enemy's
+ * advance, then the end check.
  *
  * @returns A new state whose `lastBeat` lists what the beat did; `state` is
  *   left unchanged. A battle whose every enemy is at 0 moves to `interlude`,
@@ -139,22 +167,21 @@ export function canApply(state: State, move: Move): boolean {
  *   `canApply(state, move)` is false.
  */
 export function applyMove(state: State, move: Move): State {
-  const action = actionOf(state, move);
-  if (typeof action === "string") {
-    throw new InvalidMoveError(action);
-  }
-  const stream = openStream(state.streams.enemy);
-  const beat = openBeat(state, stream.prng);
-  act(beat, action);
-  fireSubWeapons();
-  advanceEnemies(beat);
-  fillGauge();
+  const prng = resumePrng(state.streams.enemy);
+  const events: BeatEvent[] = [];
+  const beat = playBeat(state, move, {
+    kit: plainKit(state.config),
+    prng,
+    events,
+    fireSubWeapons: nothing,
+    fillGauge: nothing,
+  });
   return {
     ...state,
     phase: phaseAfter(beat),
-    streams: { ...state.streams, enemy: stream.next },
+    streams: { ...state.streams, enemy: prng.state() },
     player: beat.player,
     enemies: beat.enemies,
-    lastBeat: beat.events,
+    lastBeat: events,
   };
 }
