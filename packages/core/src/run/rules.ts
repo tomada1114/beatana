@@ -5,9 +5,10 @@ import type { Move as BattleMove } from "../battle/state.js";
 import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
 import { resumePrng } from "../prng.js";
 
-import { kitOf } from "./build.js";
+import { kitOf, listed } from "./build.js";
 import type { RunConfig, WeaponId } from "./config.js";
-import type { BeatEvent, Move, State } from "./state.js";
+import { openPick, takeOption } from "./offers.js";
+import type { BeatEvent, Move, Option, State } from "./state.js";
 
 // A move arrives as JSON, so its kind is checked at runtime before any switch
 // trusts it.
@@ -23,35 +24,42 @@ function isBattleMove(move: Move): move is BattleMove {
   return BATTLE_MOVES.has(move.t);
 }
 
+/** A move found legal: a `take` carries the option it takes. */
+type Action =
+  | Exclude<Move, { readonly t: "take" }>
+  | { readonly t: "take"; readonly option: Option };
+
 /**
- * Why the state refuses the move, or `undefined` when it takes it.
+ * Reads a move against the state: the action to play, or why there is none.
  *
  * @remarks
  * The reasons are the nearest of the two `InvalidMoveError` knows: `game-over`
  * for a finished run, `cell-out-of-range` for everything else.
  */
-function refusalOf(state: State, move: Move): InvalidMoveReason | undefined {
-  const refused = (legal: boolean): InvalidMoveReason | undefined =>
-    legal ? undefined : "cell-out-of-range";
+function actionOf(state: State, move: Move): Action | InvalidMoveReason {
+  const refused = "cell-out-of-range";
   switch (state.phase) {
     case "weapon":
-      return refused(
-        move.t === "weapon" && Object.hasOwn(state.config.weapons, move.id),
-      );
+      return move.t === "weapon" && Object.hasOwn(state.config.weapons, move.id)
+        ? move
+        : refused;
     case "battle":
-      return refused(isBattleMove(move) && canPlayBeat(state, move));
-    case "pick":
-      return refused(false);
+      return isBattleMove(move) && canPlayBeat(state, move) ? move : refused;
+    case "pick": {
+      if (move.t === "reroll" && state.rerolls > 0) {
+        return move;
+      }
+      const option =
+        move.t === "take" && Number.isInteger(move.slot)
+          ? state.options[move.slot]
+          : undefined;
+      return option === undefined ? refused : { t: "take", option };
+    }
     case "interlude":
-      return refused(move.t === "continue");
+      return move.t === "continue" ? move : refused;
     case "over":
       return "game-over";
   }
-}
-
-/** The value a table lists for a 1-based position; 0 where it lists none. */
-function listed(table: readonly number[], position: number): number {
-  return table.slice(position - 1, position).reduce((sum, value) => sum + value, 0);
 }
 
 /** The spirit a beat earned: what its risky action is worth. */
@@ -65,16 +73,25 @@ function spiritOf(config: RunConfig, beat: Beat): number {
   return struck + (beat.parried > 0 ? parry : 0);
 }
 
-/** Step 5 of a beat, and where a state stands between moves. */
+/**
+ * Step 5 of a beat, and where a run stands after a pick: a fallen player ends
+ * the run and drops the picks still queued; a queued pick opens before
+ * anything else; then a battle with no enemy standing ends, and the last one
+ * ends the run.
+ */
 function settle(state: State): State {
   if (state.player.health === 0) {
-    return { ...state, phase: "over" };
+    return { ...state, phase: "over", picks: 0, options: [] };
   }
+  if (state.picks > 0) {
+    return openPick(state);
+  }
+  const closed = { ...state, options: [] };
   if (state.enemies.some((enemy) => enemy.health > 0)) {
-    return { ...state, phase: "battle" };
+    return { ...closed, phase: "battle" };
   }
   return {
-    ...state,
+    ...closed,
     phase: state.battle >= state.lineups.length ? "over" : "interlude",
   };
 }
@@ -111,14 +128,22 @@ function beat(state: State, move: BattleMove): State {
     fireSubWeapons: () => undefined,
     fillGauge: (open) => {
       gained = spiritOf(state.config, open);
+      if (gained > 0) {
+        events.push({ t: "spirit", amount: gained });
+      }
     },
   });
+  // What passes the gauge's size stays in it: no spirit earned is wasted.
+  const { size } = state.config.gauge;
+  const filled = state.gauge + gained;
   return settle({
     ...state,
     streams: { ...state.streams, enemy: prng.state() },
     player: played.player,
     enemies: played.enemies,
+    gauge: filled % size,
     spirit: state.spirit + gained,
+    picks: state.picks + Math.floor(filled / size),
     lastBeat: events,
   });
 }
@@ -134,7 +159,7 @@ function beat(state: State, move: BattleMove): State {
  * nothing.
  */
 export function canApply(state: State, move: Move): boolean {
-  return refusalOf(state, move) === undefined;
+  return typeof actionOf(state, move) !== "string";
 }
 
 /**
@@ -145,16 +170,17 @@ export function canApply(state: State, move: Move): boolean {
  *   `canApply(state, move)` is false.
  */
 export function applyMove(state: State, move: Move): State {
-  const refusal = refusalOf(state, move);
-  if (refusal !== undefined) {
-    throw new InvalidMoveError(refusal);
+  const action = actionOf(state, move);
+  if (typeof action === "string") {
+    throw new InvalidMoveError(action);
   }
-  switch (move.t) {
+  switch (action.t) {
     case "weapon":
-      return chooseWeapon(state, move.id);
+      return chooseWeapon(state, action.id);
     case "take":
+      return settle({ ...takeOption(state, action.option), picks: state.picks - 1 });
     case "reroll":
-      return state;
+      return { ...openPick(state), rerolls: state.rerolls - 1 };
     case "continue":
       return startBattle(state, state.battle + 1);
     case "move":
@@ -162,7 +188,7 @@ export function applyMove(state: State, move: Move): State {
     case "charge":
     case "parry":
     case "wait":
-      return beat(state, move);
+      return beat(state, action);
   }
 }
 
