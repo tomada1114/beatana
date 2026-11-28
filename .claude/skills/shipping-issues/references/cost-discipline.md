@@ -10,7 +10,7 @@ before changing a run count, or before picking a `/code-review` effort.
 - [What the startup costs](#what-the-startup-costs)
 - [Run budget](#run-budget)
 - [Tier assignment](#tier-assignment)
-  - [The foundation exception: `architect` for what the backlog builds on](#the-foundation-exception-architect-for-what-the-backlog-builds-on)
+  - [The foundation design pass: `architect` designs, `executor` implements](#the-foundation-design-pass-architect-designs-executor-implements)
   - [The floor: too small to delegate](#the-floor-too-small-to-delegate)
 - [What parallel mode costs](#what-parallel-mode-costs)
 
@@ -80,14 +80,15 @@ bounded by K.
 ## Run budget
 
 Run count scales with issue count, not with thoroughness: one triage spawn (optional),
-one implementation sub-agent per issue plus up to 2 resume/patch runs when this
-session's judgment finds the first incomplete, one `/code-review` per branch, in
-parallel mode one fix sub-agent per branch that had accepted findings (none when a
-review came back clean), one repair sub-agent per failing CI attempt (capped at 3). This
-session's own judgment calls — reading the implementation diff, reading `--fix`'s diff,
-deciding what CI failure means — cost targeted reads in this context, never a spawn.
-Filing a follow-up (step 8) never adds a run either: whatever found it already returned
-the lead under `FOLLOW-UPS`, and confirming it costs a couple of targeted reads.
+one `architect` design pass per foundational issue, one implementation sub-agent per
+issue plus up to 2 resume/patch runs when this session's judgment finds the first
+incomplete, one `/code-review` per branch, in parallel mode one fix sub-agent per branch
+that had accepted findings (none when a review came back clean), one repair sub-agent
+per failing CI attempt (capped at 3). This session's own judgment calls — reading the
+implementation diff, reading `--fix`'s diff, deciding what CI failure means — cost
+targeted reads in this context, never a spawn. Filing a follow-up (step 8) never adds a
+run either: whatever found it already returned the lead under `FOLLOW-UPS`, and
+confirming it costs a couple of targeted reads.
 
 Two things scale that count beyond the issue list itself, both deliberately bounded:
 
@@ -112,23 +113,25 @@ judgment. When a session does not define a tier, use a general sub-agent for tha
 hand-off rather than naming a model.
 
 Implementation and priority research run on `executor` — fully specified work with a
-clear pass/fail — with one standing exception below. CI repair starts on `executor` and
-escalates to `architect` once the same failure survives two attempts in a row —
-persistent failure is a sign the spec (or the fix) needs more judgment, not more
-mechanical retries. The `/code-review` fallback runs on `architect`, since review and
-bug-finding is hard-reasoning work with genuinely unresolved spec. Design decisions
-(step 8b) run on `architect` for the same reason and more so — deciding an approach
-nobody has decided is the least mechanical work this skill delegates, and a bad decision
-recorded on an issue outlives the run that made it. It is also the only sub-agent here
-that writes to GitHub (one comment, one label) and the only one that writes no code at
-all.
+clear pass/fail. A foundational issue adds one `architect` design pass before its
+implementation, below; the implementation itself still runs on `executor`. CI repair
+starts on `executor` and escalates to `architect` once the same failure survives two
+attempts in a row — persistent failure is a sign the spec (or the fix) needs more
+judgment, not more mechanical retries. The `/code-review` fallback runs on `architect`,
+since review and bug-finding is hard-reasoning work with genuinely unresolved spec.
+Design decisions (step 8b) run on `architect` for the same reason and more so — deciding
+an approach nobody has decided is the least mechanical work this skill delegates, and a
+bad decision recorded on an issue outlives the run that made it. It is also the only
+sub-agent here that writes to GitHub (one comment, one label), and like the foundation
+design pass it writes no code at all.
 
-### The foundation exception: `architect` for what the backlog builds on
+### The foundation design pass: `architect` designs, `executor` implements
 
 Some issues are not "fully specified work with a clear pass/fail" even when their body
 is excellent, because what they produce is a **shape other issues copy** rather than a
-behavior a test pins down. Spawn the step 3 implementation on **`architect`** when the
-issue is any of:
+behavior a test pins down. For those, `architect` designs and `executor` implements:
+before the step 3 implementation, spawn one read-only **`architect`** design pass with
+[agents/foundation-design.md](agents/foundation-design.md) when the issue is any of:
 
 - **Architecture or a skeleton** — the directory layout, the app/router skeleton, the
   composition root, a zone or module boundary.
@@ -142,22 +145,31 @@ issue is any of:
 
 The test is not difficulty, it is **blast radius**: would a wrong call here be cheap to
 correct in its own follow-up, or would it be copied by every issue after it? Only the
-second earns `architect`.
+second earns a design pass.
 
 Signals visible before spawning, straight off `issue_digest.py`: an `unblocks×N` of 2 or
 more, a `foundation`/`schema`/`interface` signal, or a Done-means written as a structure
 to establish rather than a behavior to observe. Any one of those is a reason to look;
 the blast-radius test decides.
 
-Everything else stays on `executor`, which is most of a backlog: bug fixes, removals,
-mechanical rewrites, config edits, documentation that follows a shape already settled,
-and any issue whose Done-means is a command that passes. A removal-only issue is
-`executor` even when it is `P0` and unblocks the whole chain — deleting what a decision
-already condemned carries no design in it.
+The design pass writes no code and runs no git write. It returns a design brief — module
+layout, types and their shapes, names, error codes, config schema, the rule calls the
+sources leave open, and the test strategy. This session judges the brief, corrects any
+call it disagrees with, and hands it verbatim to the `executor` implementation prompt as
+`Decisions already made`. The expensive tier spends its reasoning where the shape is
+decided; the cheaper tier writes the code against a shape that is already settled, which
+is the work it is for.
 
-The same escalation applies to a resume/patch run: it inherits the tier the first run
-used, because a foundation the first run got half-right is exactly where the remaining
-judgment sits.
+Everything else gets no design pass, which is most of a backlog: bug fixes, removals,
+mechanical rewrites, config edits, documentation that follows a shape already settled,
+and any issue whose Done-means is a command that passes. A removal-only issue gets none
+even when it is `P0` and unblocks the whole chain — deleting what a decision already
+condemned carries no design in it.
+
+A resume/patch run stays on `executor` with the same brief and does not repeat the
+design pass. When a run comes back incomplete because the brief was wrong, correct the
+brief in this session, or send the open call back through the design pass once, rather
+than leaving the implementer to redesign.
 
 The tier fixes both the model and the effort of a spawn; there is no separate per-spawn
 dial to set here.

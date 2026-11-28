@@ -83,16 +83,20 @@ its `{brace}` placeholders from the current repo and run count, then spawn it wi
 
 ## Implementation (step 3)
 
-Spawn one sub-agent per issue. **`executor` is the default; `architect` when the issue
-is foundational** — architecture or a skeleton, an interface/port/schema, or a skill,
-instruction file, or gate whose shape the rest of the backlog copies. The test is blast
-radius, not difficulty:
-[cost-discipline.md#the-foundation-exception-architect-for-what-the-backlog-builds-on](cost-discipline.md#the-foundation-exception-architect-for-what-the-backlog-builds-on).
-A resume/patch run stays on the tier its first run used. In parallel mode issue every
+Spawn one **`executor`** sub-agent per issue. When the issue is foundational —
+architecture or a skeleton, an interface/port/schema, or a skill, instruction file, or
+gate whose shape the rest of the backlog copies — first spawn one read-only
+**`architect`** design pass, judge its brief, and hand the brief verbatim to the
+implementation prompt as `Decisions already made`. The test is blast radius, not
+difficulty:
+[cost-discipline.md#the-foundation-design-pass-architect-designs-executor-implements](cost-discipline.md#the-foundation-design-pass-architect-designs-executor-implements).
+A resume/patch run stays on `executor` with the same brief. In parallel mode issue every
 prompt in the batch **in one message** — spawned one after another they run one after
 another, which is the whole thing this mode exists to avoid.
 
-Prompt body: [references/agents/implementation.md](agents/implementation.md).
+Prompt bodies: [references/agents/foundation-design.md](agents/foundation-design.md) for
+the design pass, [references/agents/implementation.md](agents/implementation.md) for the
+implementation.
 
 ## Review fix, parallel mode
 
