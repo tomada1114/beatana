@@ -39,6 +39,7 @@ export const strings = {
     `体力 ${String(health)}/${String(max)}`,
   spirit: (gauge: number, size: number): string =>
     `気 ${String(gauge)}/${String(size)}`,
+  spiritGain: (amount: number): string => `+${String(amount)}`,
   charge: (held: number, max: number): string =>
     `溜め ${"●".repeat(held)}${"○".repeat(Math.max(0, max - held))}`,
   strike: "攻撃",

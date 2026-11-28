@@ -39,9 +39,11 @@ describe("tokens", () => {
       enemyMs: 120,
       enemyDelayMs: 80,
       flashMs: 60,
+      flashesPerSecondMax: 3,
       shakePx: 4,
       shakeMs: 120,
       damageNumberMs: 400,
+      damageRisePx: 24,
       sceneFadeMs: 150,
       pickInputDelayMs: 250,
     });

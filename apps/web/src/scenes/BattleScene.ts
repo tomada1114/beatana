@@ -3,6 +3,7 @@ import * as Phaser from "phaser";
 
 import { GAME_SLUG } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
+import { prefersReducedMotion } from "../platform/reduced-motion.js";
 import { beatCount, play, type Run } from "../run/run.js";
 import { strings } from "../strings/ja.js";
 import { colors, layout, motion, space, type } from "../theme/tokens.js";
@@ -23,6 +24,12 @@ import {
 import { toBattleView, type BattleView, type EnemyView } from "../view/battle-view.js";
 import { createBeatBuffer, type BeatBuffer } from "../view/beat-buffer.js";
 import { BEAT_MS, toBeatView, type BeatView } from "../view/beat-view.js";
+import {
+  planFeedback,
+  type FlashLog,
+  type FlashView,
+  type FloatingNumberView,
+} from "../view/feedback.js";
 import { firstHint, hintAfter, hintText } from "../view/hints.js";
 import {
   giveUpOnce,
@@ -71,8 +78,11 @@ const PLAYER_SIZE = layout.cellSize - space.unit * 4;
 const ENEMY_SIZE = layout.cellSize - space.unit * 7;
 const ENEMY_BAR_WIDTH = layout.cellSize - space.unit * 4;
 const EDGE_OFFSET = layout.cellSize / 2 - space.unit * 2;
-/** Overlays draw above the board, its digits and the controls. */
+/** Overlays draw above the board, its digits, the hit feedback and the controls. */
 const OVERLAY_DEPTH = 10;
+/** Hit flashes draw over the units and the announcement digits, numbers over the flashes. */
+const FLASH_DEPTH = 4;
+const NUMBER_DEPTH = 5;
 const DIM_ALPHA = 0.85;
 
 /** What covers the battle: nothing, the Pick overlay, or the pause panel. */
@@ -113,6 +123,7 @@ export class BattleScene extends Phaser.Scene {
   private hint: number | null = null;
   private hintLine!: Phaser.GameObjects.Text;
   private giveUp: () => boolean = () => false;
+  private flashLog: FlashLog = new Map();
 
   private readonly platform: Platform;
 
@@ -134,6 +145,7 @@ export class BattleScene extends Phaser.Scene {
     this.overlayButtons = [];
     this.hint = null;
     this.giveUp = giveUpOnce(this.platform);
+    this.flashLog = new Map();
   }
 
   create(): void {
@@ -655,6 +667,67 @@ export class BattleScene extends Phaser.Scene {
         ease: motion.playerEase,
       });
     }
+    this.feedback(beat);
+  }
+
+  /**
+   * Shows a beat's flashes, numbers and shake. Each is an object of its own at
+   * the hit's cell, never a tween of a unit, so the next beat's
+   * `killTweensOf` cannot cut it short.
+   */
+  private feedback(beat: BeatView): void {
+    const plan = planFeedback(beat, {
+      now: this.time.now,
+      reducedMotion: prefersReducedMotion(),
+      flashLog: this.flashLog,
+    });
+    this.flashLog = plan.flashLog;
+    for (const flash of plan.flashes) this.flash(flash);
+    for (const number of plan.numbers) this.floatNumber(number);
+    const { shake } = plan;
+    if (shake !== null) {
+      this.time.delayedCall(shake.delayMs, () => {
+        const camera = this.cameras.main;
+        camera.shake(
+          shake.durationMs,
+          new Phaser.Math.Vector2(shake.px / camera.width, shake.px / camera.height),
+        );
+      });
+    }
+  }
+
+  private flash(flash: FlashView): void {
+    const size = flash.target === "player" ? PLAYER_SIZE : ENEMY_SIZE;
+    const cover = this.add
+      .graphics({ x: flash.at.x, y: flash.at.y })
+      .setDepth(FLASH_DEPTH)
+      .setVisible(false)
+      .fillStyle(colors.text.hex)
+      .fillRect(-size / 2, -size / 2, size, size);
+    this.time.delayedCall(flash.delayMs, () => {
+      cover.setVisible(true);
+      this.time.delayedCall(flash.durationMs, () => {
+        cover.destroy();
+      });
+    });
+  }
+
+  private floatNumber(number: FloatingNumberView): void {
+    const text = addText(this, number.from.x, number.from.y, number.text, type.body)
+      .setOrigin(number.originX, 0.5)
+      .setDepth(NUMBER_DEPTH)
+      .setAlpha(0);
+    this.tweens.add({
+      targets: text,
+      x: number.to.x,
+      y: number.to.y,
+      alpha: { from: 1, to: 0 },
+      delay: number.delayMs,
+      duration: number.durationMs,
+      onComplete: () => {
+        text.destroy();
+      },
+    });
   }
 
   /** The battle ended: a pause on the final board, then Interlude, or Result when the run is over. */
