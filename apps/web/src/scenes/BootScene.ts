@@ -10,6 +10,8 @@ import { bootStep } from "../view/boot-state.js";
 import { SceneKey } from "./keys.js";
 import { addText } from "./ui.js";
 
+const FONT_KEY = "DotGothic16";
+
 interface BootData {
   readonly retry?: boolean;
 }
@@ -52,10 +54,17 @@ export class BootScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
       this.failed.push(file.key);
     });
-    this.load.font("DotGothic16", "assets/fonts/DotGothic16-Regular.ttf", "truetype");
+    this.load.font(FONT_KEY, "assets/fonts/DotGothic16-Regular.ttf", "truetype");
   }
 
   create(): void {
+    // Phaser's font loader only warns on a failed font and reports it complete, so
+    // Boot checks that the face actually arrived.
+    const fontLoaded = [...document.fonts].some(
+      (face) =>
+        face.family.replaceAll('"', "") === FONT_KEY && face.status === "loaded",
+    );
+    if (!fontLoaded && !this.failed.includes(FONT_KEY)) this.failed.push(FONT_KEY);
     const step = bootStep(this.failed);
     if (step.t === "title") {
       this.scene.start(SceneKey.title);
