@@ -1,26 +1,50 @@
-/** Why a move was rejected. */
-export type InvalidMoveReason = "cell-out-of-range" | "game-over";
+/**
+ * Why a move was rejected.
+ *
+ * @remarks
+ * - `not-a-move`: no move the rules know: an unknown kind, or a step without
+ *   one of the four directions.
+ * - `wrong-phase`: a move the current phase does not take.
+ * - `off-territory`: a step that leaves the player's territory.
+ * - `unknown-weapon`: a weapon the run cannot start with.
+ * - `not-offered`: a take of a slot that holds no option.
+ * - `no-reroll`: a reroll with none left.
+ * - `game-over`: any move once the run is over.
+ */
+export type InvalidMoveReason =
+  | "not-a-move"
+  | "wrong-phase"
+  | "off-territory"
+  | "unknown-weapon"
+  | "not-offered"
+  | "no-reroll"
+  | "game-over";
 
 const INVALID_MOVE_MESSAGES: Record<InvalidMoveReason, string> = {
-  "cell-out-of-range": "move.cell must be the index of a cell on the board.",
-  "game-over": "The game is over: no further move is accepted.",
+  "not-a-move": "move must be a move the rules know, and a step must name a direction.",
+  "wrong-phase": "move must be one the current phase takes.",
+  "off-territory": "A step must keep the player inside the territory.",
+  "unknown-weapon": "move.id must name a weapon the run can start with.",
+  "not-offered": "move.slot must be the index of an offered option.",
+  "no-reroll": "No reroll is left.",
+  "game-over": "The run is over: no further move is accepted.",
 };
 
 /**
  * Thrown by `applyMove` for a move the rules do not accept.
  *
  * @remarks
- * It marks a caller bug: check `isOver` and the cell range before calling.
+ * It marks a caller bug: check `canApply` before calling.
  */
 export class InvalidMoveError extends Error {
   /** The stable identifier to branch on. */
   readonly code = "ERR_INVALID_MOVE" as const;
 
-  /** Which of the two rejections happened. */
+  /** Which rejection happened. */
   readonly reason: InvalidMoveReason;
 
   /**
-   * @param reason - Which of the two rejections happened.
+   * @param reason - Which rejection happened.
    */
   constructor(reason: InvalidMoveReason) {
     super(INVALID_MOVE_MESSAGES[reason]);

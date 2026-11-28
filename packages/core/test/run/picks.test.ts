@@ -14,9 +14,9 @@ import { streamAt } from "../battle/helpers.js";
 
 import {
   EVERY_MOVE,
-  REFUSED,
   quiet,
   refusalOf,
+  refused,
   runOf,
   type RunChange,
 } from "./helpers.js";
@@ -538,21 +538,25 @@ describe("take", () => {
   it.each([3, -1, 0.5, Number.NaN, "0", null])("refuses the slot %o", (slot) => {
     const move = { t: "take", slot } as unknown as Move;
 
-    expect(refusalOf(pick, move)).toStrictEqual(REFUSED);
+    expect(refusalOf(pick, move)).toStrictEqual(refused("not-offered"));
   });
 
   it("takes only slot 0 of a lone option", () => {
     const state = pickOf();
 
     expect(canApply(state, { t: "take", slot: 0 })).toBe(true);
-    expect(refusalOf(state, { t: "take", slot: 1 })).toStrictEqual(REFUSED);
+    expect(refusalOf(state, { t: "take", slot: 1 })).toStrictEqual(
+      refused("not-offered"),
+    );
   });
 
   it.each(EVERY_MOVE.filter((move) => move.t !== "take" && move.t !== "reroll"))(
     "phase pick refuses $t",
     (move) => {
-      expect(refusalOf(pick, move)).toStrictEqual(REFUSED);
-      expect(refusalOf(pick, { t: "dance" } as unknown as Move)).toStrictEqual(REFUSED);
+      expect(refusalOf(pick, move)).toStrictEqual(refused("wrong-phase"));
+      expect(refusalOf(pick, { t: "dance" } as unknown as Move)).toStrictEqual(
+        refused("not-a-move"),
+      );
     },
   );
 });
@@ -589,12 +593,14 @@ describe("reroll", () => {
     expect(twice.rerolls).toBe(0);
     expect(twice.streams.offers).toStrictEqual(streamAt(8, 2));
     expect(canApply(once, { t: "reroll" })).toBe(true);
-    expect(refusalOf(twice, { t: "reroll" })).toStrictEqual(REFUSED);
+    expect(refusalOf(twice, { t: "reroll" })).toStrictEqual(refused("no-reroll"));
     expect(canApply(twice, { t: "take", slot: 0 })).toBe(true);
   });
 
   it("is refused with 0 left", () => {
-    expect(refusalOf({ ...pick, rerolls: 0 }, { t: "reroll" })).toStrictEqual(REFUSED);
+    expect(refusalOf({ ...pick, rerolls: 0 }, { t: "reroll" })).toStrictEqual(
+      refused("no-reroll"),
+    );
   });
 
   it("draws other options somewhere in 20 positions of the stream", () => {
