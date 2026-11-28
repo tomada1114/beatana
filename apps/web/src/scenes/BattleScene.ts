@@ -1,8 +1,9 @@
 import { type Direction } from "@beatana/core";
 import * as Phaser from "phaser";
 
+import { GAME_SLUG } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
-import { beatCount, play, takeFirstOptions, type Run } from "../run/run.js";
+import { beatCount, play, type Run } from "../run/run.js";
 import { strings } from "../strings/ja.js";
 import { colors, layout, motion, space, type } from "../theme/tokens.js";
 import {
@@ -22,10 +23,28 @@ import {
 import { toBattleView, type BattleView, type EnemyView } from "../view/battle-view.js";
 import { createBeatBuffer, type BeatBuffer } from "../view/beat-buffer.js";
 import { BEAT_MS, toBeatView, type BeatView } from "../view/beat-view.js";
+import { firstHint, hintAfter, hintText } from "../view/hints.js";
+import {
+  giveUpOnce,
+  openPause,
+  pauseActivate,
+  pauseKey,
+  toPauseView,
+  type PausePanel,
+  type PauseStep,
+} from "../view/pause-view.js";
+import {
+  pickCommand,
+  pickLayout,
+  pickTap,
+  toPickView,
+  type PickCommand,
+} from "../view/pick-view.js";
 
 import { SceneKey } from "./keys.js";
 import {
   CAPTURED_KEYS,
+  FocusRing,
   addButton,
   addText,
   fadeIn,
@@ -52,6 +71,15 @@ const PLAYER_SIZE = layout.cellSize - space.unit * 4;
 const ENEMY_SIZE = layout.cellSize - space.unit * 7;
 const ENEMY_BAR_WIDTH = layout.cellSize - space.unit * 4;
 const EDGE_OFFSET = layout.cellSize / 2 - space.unit * 2;
+/** Overlays draw above the board, its digits and the controls. */
+const OVERLAY_DEPTH = 10;
+const DIM_ALPHA = 0.85;
+
+/** What covers the battle: nothing, the Pick overlay, or the pause panel. */
+type Overlay =
+  | { readonly t: "none" }
+  | { readonly t: "pick"; readonly openedAt: number; readonly focus: number }
+  | { readonly t: "pause"; readonly panel: PausePanel };
 
 /**
  * Runs one battle of a run: holds the run (the core state and the moves
@@ -77,6 +105,14 @@ export class BattleScene extends Phaser.Scene {
   private mirror: HTMLElement | null = null;
   /** What `draw` last drew: where the units stand before the next beat moves them. */
   private view!: BattleView;
+  private overlay: Overlay = { t: "none" };
+  /** What the open overlay drew, removed when it changes or closes. */
+  private overlayParts: { destroy(): void }[] = [];
+  private overlayButtons: Button[] = [];
+  private ring!: FocusRing;
+  private hint: number | null = null;
+  private hintLine!: Phaser.GameObjects.Text;
+  private giveUp: () => boolean = () => false;
 
   private readonly platform: Platform;
 
@@ -93,6 +129,11 @@ export class BattleScene extends Phaser.Scene {
     this.enemies = [];
     this.slots = [];
     this.parryLit = false;
+    this.overlay = { t: "none" };
+    this.overlayParts = [];
+    this.overlayButtons = [];
+    this.hint = null;
+    this.giveUp = giveUpOnce(this.platform);
   }
 
   create(): void {
@@ -102,11 +143,19 @@ export class BattleScene extends Phaser.Scene {
     this.createHud(view);
     this.createControls();
     this.mirror = document.getElementById("debug-moves");
+    this.hint = firstHint(this.platform.storage, GAME_SLUG, this.run.state.battle);
+    this.hintLine = addText(
+      this,
+      layout.designWidth / 2,
+      dpad.up.y - layout.dpadArm,
+      hintText(this.hint),
+      type.body,
+    );
+    this.ring = new FocusRing(this, OVERLAY_DEPTH + 1);
 
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
-      const input = battleInput(event);
-      if (input !== undefined) this.press(input);
+      this.key(event);
     });
     markScene(this, SceneKey.battle);
 
@@ -115,6 +164,15 @@ export class BattleScene extends Phaser.Scene {
   }
 
   private createBoard(view: BattleView): void {
+    addButton(this, {
+      x: layout.boardMargin + layout.tapMin / 2,
+      y: topBarY,
+      width: layout.tapMin,
+      label: strings.pause,
+      activate: () => {
+        this.press({ t: "pause" });
+      },
+    });
     addText(this, layout.designWidth / 2, topBarY, view.battle, type.body);
     this.score = this.add
       .text(layout.designWidth - layout.boardMargin, topBarY, "", textStyle(type.body))
@@ -237,9 +295,37 @@ export class BattleScene extends Phaser.Scene {
     action("wait", strings.wait);
   }
 
+  /** Routes a key to the open overlay, or to the battle when none is open. */
+  private key(event: KeyboardEvent): void {
+    if (this.leaving) return;
+    switch (this.overlay.t) {
+      case "pick": {
+        const view = toPickView(this.run.state);
+        const command = pickCommand(
+          event,
+          this.overlay.focus,
+          view,
+          this.time.now - this.overlay.openedAt,
+        );
+        if (command !== undefined) this.pick(command);
+        return;
+      }
+      case "pause": {
+        const step = pauseKey(event, this.overlay.panel);
+        if (step !== undefined) this.pauseStep(step, true);
+        return;
+      }
+      case "none": {
+        const input = battleInput(event);
+        if (input !== undefined) this.press(input);
+        return;
+      }
+    }
+  }
+
   /** Pointer and keyboard both land here, so the two cannot disagree about a move. */
   private press(input: BattleInput): void {
-    if (this.leaving) return;
+    if (this.leaving || this.overlay.t !== "none") return;
     if (input.t === "pause") {
       this.pause();
       return;
@@ -247,9 +333,181 @@ export class BattleScene extends Phaser.Scene {
     if (this.buffer.offer(input)) this.beat(input);
   }
 
-  /** Opening the pause panel drops the held input; the panel itself is not drawn yet. */
+  /** Opening the pause panel drops the held input. */
   private pause(): void {
     this.buffer.clear();
+    this.overlay = { t: "pause", panel: openPause() };
+    this.drawPause();
+  }
+
+  private pauseStep(step: PauseStep, keyboard: boolean): void {
+    switch (step.t) {
+      case "panel":
+        this.overlay = { t: "pause", panel: step.panel };
+        this.drawPause();
+        if (keyboard) this.showRing(step.panel.focus);
+        return;
+      case "resume":
+        this.closeOverlay();
+        return;
+      case "giveUp":
+        // The run is discarded: Title starts with no start data.
+        if (!this.giveUp()) return;
+        this.leaving = true;
+        this.closeOverlay();
+        fadeTo(this, SceneKey.title);
+        return;
+    }
+  }
+
+  private drawPause(): void {
+    if (this.overlay.t !== "pause") return;
+    const view = toPauseView(this.overlay.panel);
+    this.openOverlay();
+    const cx = layout.designWidth / 2;
+    const cy = layout.designHeight / 2;
+    if (view.heading !== "") {
+      this.overlayPart(
+        addText(this, cx, cy - layout.tapMin * 2, view.heading, type.body),
+      );
+    }
+    this.overlayButtons = view.buttons.map((button, index) =>
+      addButton(this, {
+        x: cx,
+        y: cy + (index - 0.5) * (layout.tapMin + space.unit * 2),
+        width: layout.buttonWidth,
+        label: button.label,
+        primary: index === view.focus,
+        depth: OVERLAY_DEPTH,
+        activate: () => {
+          this.pauseStep(pauseActivate(button.action), false);
+        },
+      }),
+    );
+    this.ring.follow(this.focusBox(view.focus));
+  }
+
+  /** Opens the Pick for the pick the state holds; held input is dropped first. */
+  private openPick(): void {
+    this.buffer.clear();
+    this.overlay = { t: "pick", openedAt: this.time.now, focus: 0 };
+    this.drawPick();
+  }
+
+  private pick(command: PickCommand): void {
+    if (this.overlay.t !== "pick") return;
+    switch (command.t) {
+      case "focus":
+        this.overlay = { ...this.overlay, focus: command.index };
+        this.showRing(command.index);
+        return;
+      case "reroll": {
+        const rerolled = play(this.run, { t: "reroll" });
+        if (rerolled === null) return;
+        this.run = rerolled;
+        this.drawPick();
+        return;
+      }
+      case "take": {
+        const taken = play(this.run, { t: "take", slot: command.slot });
+        if (taken === null) return;
+        this.run = taken;
+        this.closeOverlay();
+        this.draw(toBattleView(this.run.state));
+        const { phase } = this.run.state;
+        if (phase === "pick") this.openPick();
+        else if (phase === "interlude" || phase === "over")
+          this.finish(phase === "over");
+        return;
+      }
+    }
+  }
+
+  private drawPick(): void {
+    if (this.overlay.t !== "pick") return;
+    const { openedAt } = this.overlay;
+    const view = toPickView(this.run.state);
+    const boxes = pickLayout(view.cards.length);
+    this.openOverlay();
+    this.overlayPart(
+      addText(this, boxes.heading.x, boxes.heading.y, view.heading, type.heading),
+    );
+    const tap = (command: Exclude<PickCommand, { readonly t: "focus" }>): void => {
+      const accepted = pickTap(command, view, this.time.now - openedAt);
+      if (accepted !== undefined) this.pick(accepted);
+    };
+    this.overlayButtons = view.cards.map((card, slot) => {
+      const box = boxes.cards[slot] ?? boxes.reroll;
+      const head = card.tag === "" ? card.name : `${card.tag}  ${card.name}`;
+      return addButton(this, {
+        ...box,
+        label: `${head}\n${card.detail}`,
+        depth: OVERLAY_DEPTH,
+        activate: () => {
+          tap({ t: "take", slot });
+        },
+      });
+    });
+    this.overlayParts.push(
+      addButton(this, {
+        ...boxes.reroll,
+        label: view.reroll.label,
+        textSize: type.caption,
+        muted: !view.reroll.enabled,
+        depth: OVERLAY_DEPTH,
+        activate: () => {
+          tap({ t: "reroll" });
+        },
+      }),
+    );
+    this.ring.follow(this.focusBox(this.overlay.focus));
+  }
+
+  /** Clears what an overlay drew and dims the battle under a zone that takes every tap. */
+  private openOverlay(): void {
+    this.clearOverlay();
+    const dim = this.add
+      .graphics()
+      .setDepth(OVERLAY_DEPTH)
+      .fillStyle(colors.bg.hex, DIM_ALPHA)
+      .fillRect(0, 0, layout.designWidth, layout.designHeight);
+    const blocker = this.add
+      .zone(
+        layout.designWidth / 2,
+        layout.designHeight / 2,
+        layout.designWidth,
+        layout.designHeight,
+      )
+      .setDepth(OVERLAY_DEPTH)
+      .setInteractive();
+    this.overlayParts.push(dim, blocker);
+  }
+
+  private overlayPart(text: Phaser.GameObjects.Text): void {
+    this.overlayParts.push(text.setDepth(OVERLAY_DEPTH));
+  }
+
+  private clearOverlay(): void {
+    for (const part of [...this.overlayParts, ...this.overlayButtons]) part.destroy();
+    this.overlayParts = [];
+    this.overlayButtons = [];
+    this.ring.hide();
+  }
+
+  private closeOverlay(): void {
+    this.clearOverlay();
+    this.overlay = { t: "none" };
+  }
+
+  private focusBox(
+    index: number,
+  ): Button | { x: number; y: number; width: number; height: number } {
+    return this.overlayButtons[index] ?? { x: 0, y: 0, width: 0, height: 0 };
+  }
+
+  private showRing(index: number): void {
+    const button = this.overlayButtons[index];
+    if (button !== undefined) this.ring.show(button);
   }
 
   private beat(move: BattleMove): void {
@@ -257,8 +515,9 @@ export class BattleScene extends Phaser.Scene {
     const played = play(before, move);
     // A move the state refuses does nothing visible and spends no beat.
     if (played === null) return;
-    const pickOpened = played.state.phase === "pick";
-    this.run = takeFirstOptions(played);
+    this.run = played;
+    this.hint = hintAfter(this.platform.storage, GAME_SLUG, this.hint, move);
+    this.hintLine.setText(hintText(this.hint));
     this.buffer.begin();
     const drawn = this.view;
     this.draw(toBattleView(this.run.state));
@@ -269,12 +528,13 @@ export class BattleScene extends Phaser.Scene {
       this.finish(phase === "over");
       return;
     }
+    // A pick opens as the beat lands and takes the input from there: what is
+    // pressed during this beat is routed to the overlay, never held for the battle.
+    if (phase === "pick") this.openPick();
     this.time.delayedCall(BEAT_MS, () => {
-      // A pick opens between beats and takes the input from there: what was
-      // pressed during this beat is not played into the battle after it.
-      if (pickOpened) this.buffer.clear();
       const held = this.buffer.end();
-      if (held !== undefined && !this.leaving) this.beat(held);
+      if (held !== undefined && !this.leaving && this.overlay.t === "none")
+        this.beat(held);
     });
   }
 

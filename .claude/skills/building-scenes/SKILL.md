@@ -33,9 +33,9 @@ changing a scene. This skill holds the judgment they leave to the code.
 - Beatana's scenes are Boot, Title, WeaponSelect, Battle, Interlude, Result and Credits
   — one per screen in `docs/product/ux-flows.md`, except Pick, which Battle draws as an
   overlay: the beat buffer and the run's `State` then have one owner, and a cleared
-  buffer cannot leak into a pick. Boot, Title, WeaponSelect, Battle, Interlude and
-  Result exist; until the Pick overlay does, Battle takes the first option of every pick
-  itself (`takeFirstOptions` in `apps/web/src/run/run.ts`, one call).
+  buffer cannot leak into a pick. The pause panel is a Battle overlay too. What each
+  overlay shows and what a key does in it are pure helpers (`pick-view.ts`,
+  `pause-view.ts`, `hints.ts`); Battle routes a key to the open overlay first.
 - Boot loads the sprites and the font behind a progress bar (asset rules: **REQUIRED:**
   `adding-assets`) and, on a failed asset, shows a retry prompt. What each other screen
   offers is in the UX flows. A Practice Result has no best line, no "New best!" and no

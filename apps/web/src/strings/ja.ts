@@ -54,6 +54,29 @@ export const strings = {
   firesWithStrike: "攻撃と同時",
   emptySlot: "—",
 
+  pause: "⏸",
+  resume: "再開",
+  giveUp: "あきらめる",
+  giveUpQuestion: "この出陣をあきらめますか?",
+  yes: "はい",
+  no: "いいえ",
+
+  hints: [
+    "数字は攻撃が届くまでの拍数",
+    "近くに立つほど強く当たる",
+    "1のマスで弾くと反撃",
+  ],
+
+  chooseOne: "ひとつ選ぶ",
+  tagNew: "新",
+  tagLevel: (from: number, to: number): string => `Lv ${String(from)} → ${String(to)}`,
+  tagFusion: "合成",
+  fusionParts: (weapon: string, level: number, art: string): string =>
+    `${weapon} ${String(level)} + ${art}`,
+  healthCard: (amount: number): string => `体力 +${String(amount)}`,
+  healthCardDetail: "体力を回復する",
+  reroll: (left: number): string => `引き直し · 残り${String(left)}`,
+
   battleCleared: (battle: number): string => `合戦 ${String(battle)} 突破`,
   nextBattle: (battle: number, total: number): string =>
     `次は 合戦 ${String(battle)}/${String(total)}`,
