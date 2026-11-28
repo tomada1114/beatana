@@ -40,22 +40,6 @@ export function play(run: Run, move: core.Move): Run | null {
   };
 }
 
-/**
- * Takes the first option of every open pick, until the run leaves phase `pick`.
- *
- * @remarks
- * Stands in for the Pick overlay: the overlay replaces the one call of this.
- */
-export function takeFirstOptions(run: Run): Run {
-  let current = run;
-  while (current.state.phase === "pick") {
-    const taken = play(current, { t: "take", slot: 0 });
-    if (taken === null) return current;
-    current = taken;
-  }
-  return current;
-}
-
 function isBeat(move: core.Move): boolean {
   switch (move.t) {
     case "move":

@@ -36,6 +36,8 @@ export interface Button extends Box {
   readonly activate: () => void;
   /** Redraws the button as the primary one (accent) or a secondary one. */
   readonly setPrimary: (primary: boolean) => void;
+  /** Removes what the button drew and its tap zone. */
+  readonly destroy: () => void;
 }
 
 /** What `addButton` draws. */
@@ -50,6 +52,10 @@ export interface ButtonOptions {
   readonly textSize?: number;
   /** Whether it is the screen's one accent button; defaults to `false`. */
   readonly primary?: boolean;
+  /** Draws the label in `textMuted`, for a control that does nothing now; defaults to `false`. */
+  readonly muted?: boolean;
+  /** The depth of everything it draws; defaults to 0. */
+  readonly depth?: number;
   readonly activate: () => void;
 }
 
@@ -81,11 +87,22 @@ export function addButton(scene: Phaser.Scene, options: ButtonOptions): Button {
           radius.button,
         );
     }
-    text.setColor(primary ? colors.onAccent.css : colors.text.css);
+    const fill = options.muted === true ? colors.textMuted.css : colors.text.css;
+    text.setColor(primary ? colors.onAccent.css : fill);
   };
   setPrimary(options.primary === true);
-  onTap(scene.add.zone(x, y, width, height), activate);
-  return { x, y, width, height, activate, setPrimary };
+  const zone = scene.add.zone(x, y, width, height);
+  onTap(zone, activate);
+  const depth = options.depth ?? 0;
+  body.setDepth(depth);
+  text.setDepth(depth);
+  zone.setDepth(depth);
+  const destroy = (): void => {
+    body.destroy();
+    text.destroy();
+    zone.destroy();
+  };
+  return { x, y, width, height, activate, setPrimary, destroy };
 }
 
 /**
@@ -134,8 +151,8 @@ export class FocusRing {
   private readonly graphics: Phaser.GameObjects.Graphics;
   private keyboardUsed = false;
 
-  constructor(scene: Phaser.Scene) {
-    this.graphics = scene.add.graphics().setDepth(1);
+  constructor(scene: Phaser.Scene, depth = 1) {
+    this.graphics = scene.add.graphics().setDepth(depth);
     scene.input.on(Phaser.Input.Events.POINTER_DOWN, () => {
       this.keyboardUsed = false;
       this.graphics.clear();
@@ -147,6 +164,16 @@ export class FocusRing {
     this.keyboardUsed = true;
     this.graphics.clear();
     strokeFocusRing(this.graphics, box);
+  }
+
+  /** Draws the ring around `box` only while the keyboard is in use. */
+  follow(box: Box): void {
+    if (this.keyboardUsed) this.show(box);
+  }
+
+  /** Clears the ring, keeping whether the keyboard is in use. */
+  hide(): void {
+    this.graphics.clear();
   }
 }
 

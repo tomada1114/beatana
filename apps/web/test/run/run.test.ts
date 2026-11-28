@@ -7,7 +7,6 @@ import {
   replayRecord,
   restartOf,
   startRun,
-  takeFirstOptions,
   type Run,
 } from "../../src/run/run.js";
 
@@ -130,54 +129,49 @@ function atPick(picks: number): Run {
   return played(primed, { t: "strike" });
 }
 
-describe("takeFirstOptions", () => {
-  it("takes slot 0 of an open pick and records the take", () => {
+describe("play in a pick", () => {
+  it("takes the chosen slot and records the take", () => {
     const pick = atPick(1);
     expect(pick.state.phase).toBe("pick");
-    const first = pick.state.options[0];
 
-    const taken = takeFirstOptions(pick);
+    const taken = played(pick, { t: "take", slot: 1 });
 
     expect(taken.state.phase).toBe("battle");
     expect(taken.state.picks).toBe(0);
-    expect(taken.moves.slice(pick.moves.length)).toEqual([{ t: "take", slot: 0 }]);
+    expect(taken.moves.slice(pick.moves.length)).toEqual([{ t: "take", slot: 1 }]);
     expect(taken.state).toStrictEqual(
-      core.applyMove(pick.state, { t: "take", slot: 0 }),
+      core.applyMove(pick.state, { t: "take", slot: 1 }),
     );
-    expect(first).toBeDefined();
   });
 
-  it("takes every queued pick, one after the other", () => {
+  it("opens two queued picks one after the other", () => {
     const pick = atPick(2);
     expect(pick.state.picks).toBe(2);
 
-    const taken = takeFirstOptions(pick);
+    const first = played(pick, { t: "take", slot: 0 });
+    expect(first.state.phase).toBe("pick");
+    expect(first.state.picks).toBe(1);
 
-    expect(taken.state.phase).toBe("battle");
-    expect(taken.moves.slice(pick.moves.length)).toEqual([
-      { t: "take", slot: 0 },
-      { t: "take", slot: 0 },
-    ]);
+    expect(played(first, { t: "take", slot: 0 }).state.phase).toBe("battle");
   });
 
-  it("keeps the beat's events for the scene to animate", () => {
+  it("refuses a reroll at 0 left, leaving the options as they are", () => {
     const pick = atPick(1);
+    const none: Run = { ...pick, state: { ...pick.state, rerolls: 0 } };
 
-    expect(takeFirstOptions(pick).state.lastBeat).toStrictEqual(pick.state.lastBeat);
-    expect(pick.state.lastBeat.length).toBeGreaterThan(0);
-  });
-
-  it("returns a run outside a pick as it is", () => {
-    const battle = played(startRun({ seed: 7 }, "beatana"), BLADE);
-
-    expect(takeFirstOptions(battle)).toBe(battle);
+    expect(play(none, { t: "reroll" })).toBeNull();
+    expect(played(pick, { t: "reroll" }).state.rerolls).toBe(pick.state.rerolls - 1);
   });
 });
 
 describe("replayRecord", () => {
   it("replays to the run's own state and score", () => {
-    const run = takeFirstOptions(
-      played(startRun({ seed: 7 }, "beatana"), BLADE, WAIT, { t: "charge" }, WAIT),
+    const run = played(
+      startRun({ seed: 7 }, "beatana"),
+      BLADE,
+      WAIT,
+      { t: "charge" },
+      WAIT,
     );
 
     const record = replayRecord(run);
