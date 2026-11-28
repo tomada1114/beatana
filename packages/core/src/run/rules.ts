@@ -5,8 +5,8 @@ import type { Move as BattleMove } from "../battle/state.js";
 import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
 import { resumePrng } from "../prng.js";
 
-import { kitOf, listed } from "./build.js";
-import type { RunConfig, WeaponId } from "./config.js";
+import { kitOf, levelOf, listed } from "./build.js";
+import type { WeaponId } from "./config.js";
 import { openPick, takeOption } from "./offers.js";
 import type { BeatEvent, Move, Option, State } from "./state.js";
 
@@ -62,15 +62,20 @@ function actionOf(state: State, move: Move): Action | InvalidMoveReason {
   }
 }
 
-/** The spirit a beat earned: what its risky action is worth. */
-function spiritOf(config: RunConfig, beat: Beat): number {
-  const { column, fullCharge, parry } = config.gauge;
+/**
+ * The spirit a beat earned: what its risky action is worth, and the fervor's
+ * bonus on top. A beat without a risky action earns nothing.
+ */
+function spiritOf(state: State, beat: Beat): number {
+  const { column, fullCharge, parry } = state.config.gauge;
   const { strike } = beat;
   const struck =
     strike !== undefined && strike.hits > 0
       ? listed(column, strike.col) + (strike.full ? fullCharge : 0)
       : 0;
-  return struck + (beat.parried > 0 ? parry : 0);
+  const risked = struck + (beat.parried > 0 ? parry : 0);
+  const fervor = levelOf(state.build.arts, "fervor") * state.config.arts.fervor.spirit;
+  return risked > 0 ? risked + fervor : 0;
 }
 
 /**
@@ -127,7 +132,7 @@ function beat(state: State, move: BattleMove): State {
     events,
     fireSubWeapons: () => undefined,
     fillGauge: (open) => {
-      gained = spiritOf(state.config, open);
+      gained = spiritOf(state, open);
       if (gained > 0) {
         events.push({ t: "spirit", amount: gained });
       }
@@ -136,6 +141,8 @@ function beat(state: State, move: BattleMove): State {
   // What passes the gauge's size stays in it: no spirit earned is wasted.
   const { size } = state.config.gauge;
   const filled = state.gauge + gained;
+  // A risky action arms the afterguard for as many beats as its level.
+  const armed = gained > 0 ? levelOf(state.build.arts, "afterguard") : 0;
   return settle({
     ...state,
     streams: { ...state.streams, enemy: prng.state() },
@@ -144,6 +151,7 @@ function beat(state: State, move: BattleMove): State {
     gauge: filled % size,
     spirit: state.spirit + gained,
     picks: state.picks + Math.floor(filled / size),
+    guard: Math.max(state.guard - 1, armed, 0),
     lastBeat: events,
   });
 }

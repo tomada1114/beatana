@@ -38,18 +38,35 @@ export function newSub(config: RunConfig, id: SubWeaponId): SubWeapon {
 }
 
 /**
- * The numbers the player fights the next beat with: the main weapon's.
+ * The numbers the player fights the next beat with: the main weapon's at its
+ * level, with what the arts add.
  *
  * @remarks
- * A state without a main weapon fights with the config's own numbers.
+ * The draw cut is the blade it was fused from, with a front-column strike that
+ * counts as a full charge. A state without a main weapon fights with the
+ * config's own numbers.
  */
 export function kitOf(state: State): Kit {
-  const { config } = state;
-  const plain = plainKit(config);
-  return state.build.main.reduce<Kit>((kit, weapon) => {
-    if (weapon.id === "drawcut") {
-      return kit;
-    }
-    return { ...kit, ...config.weapons[weapon.id] };
-  }, plain);
+  const { config, build } = state;
+  const { arts } = config;
+  const front = config.board.territory;
+  const lunge = levelOf(build.arts, "lunge") * arts.lunge.front;
+  return build.main.reduce<Kit>(
+    (plain, weapon) => {
+      const base = config.weapons[weapon.id === "drawcut" ? "blade" : weapon.id];
+      const levels = (weapon.level - 1) * config.build.weaponLevelDamage;
+      return {
+        ...plain,
+        strikeDamage: base.strikeDamage.map(
+          (damage, index) => damage + levels + (index + 1 === front ? lunge : 0),
+        ),
+        chargeDamage:
+          base.chargeDamage + levelOf(build.arts, "breath") * arts.breath.charge,
+        reach: base.reach,
+        frontFull: weapon.id === "drawcut",
+        parryDamage: base.parryDamage + levelOf(build.arts, "eye") * arts.eye.counter,
+      };
+    },
+    { ...plainKit(config), guard: state.guard > 0 ? arts.afterguard.guard : 0 },
+  );
 }
