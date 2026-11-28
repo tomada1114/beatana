@@ -1,6 +1,9 @@
 import {
   BATTLE_CONFIG,
+  type AnnouncedAttack,
+  type AttackKind,
   type BattleConfig,
+  type Cell,
   type Enemy,
   type EnemyKind,
   type Phase,
@@ -26,6 +29,27 @@ export function enemyOf(
   change: Partial<Enemy> = {},
 ): Enemy {
   return { kind, col, row, ...FRESH[kind], announced: [], ...change };
+}
+
+// Requirements §3.3 leaves the damage of each attack open; these are the
+// config's starting values, restated so a test names what it expects.
+const DAMAGE: Record<AttackKind, number> = { thrust: 2, mark: 1, blast: 3, rush: 2 };
+
+/** The cells of one row from `fromCol` back to column 1, as a thrust lists them. */
+export function rowCells(row: number, fromCol: number): Cell[] {
+  return Array.from({ length: fromCol }, (_unused, index) => ({
+    col: fromCol - index,
+    row,
+  }));
+}
+
+/** An attack as an enemy holds it between its announcement and its landing. */
+export function attackOf(
+  attack: AttackKind,
+  cells: readonly Cell[],
+  beats: number,
+): AnnouncedAttack {
+  return { t: "attack", attack, cells, beats, damage: DAMAGE[attack] };
 }
 
 /** What a hand-built state replaces in the default one. */

@@ -20,6 +20,8 @@ export interface Beat {
   readonly enemies: readonly DraftEnemy[];
   /** What has happened so far, in order; it becomes `State.lastBeat`. */
   readonly events: BeatEvent[];
+  /** Whether the player's action this beat is a parry. */
+  parrying: boolean;
 }
 
 /** Opens a beat on a copy of the state. */
@@ -33,6 +35,7 @@ export function openBeat(state: State, prng: Prng): Beat {
       announced: [...enemy.announced],
     })),
     events: [],
+    parrying: false,
   };
 }
 

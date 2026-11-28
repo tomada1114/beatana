@@ -2,6 +2,7 @@ import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
 
 import { hurtEnemy, openBeat, type Beat } from "./beat.js";
 import { isPlayerCell } from "./board.js";
+import { advanceEnemies } from "./enemies.js";
 import type { Cell, Move, Phase, State } from "./state.js";
 import { openStream } from "./stream.js";
 
@@ -80,6 +81,8 @@ function act(beat: Beat, action: Action): void {
       player.charge = Math.min(config.player.chargeMax, player.charge + 1);
       return;
     case "parry":
+      beat.parrying = true;
+      return;
     case "wait":
       return;
   }
@@ -96,6 +99,9 @@ function fillGauge(): void {
 }
 
 function phaseAfter(beat: Beat): Phase {
+  if (beat.player.health === 0) {
+    return "over";
+  }
   return beat.enemies.every((enemy) => enemy.health === 0) ? "interlude" : "battle";
 }
 
@@ -116,7 +122,8 @@ export function canApply(state: State, move: Move): boolean {
  * advance, the gauge, then the end check, in that order.
  *
  * @returns A new state whose `lastBeat` lists what the beat did; `state` is
- *   left unchanged. A battle whose every enemy is at 0 moves to `interlude`.
+ *   left unchanged. A battle whose every enemy is at 0 moves to `interlude`,
+ *   and one whose player is at 0 to `over`.
  * @throws InvalidMoveError (`ERR_INVALID_MOVE`) exactly when
  *   `canApply(state, move)` is false.
  */
@@ -129,6 +136,7 @@ export function applyMove(state: State, move: Move): State {
   const beat = openBeat(state, stream.prng);
   act(beat, action);
   fireSubWeapons();
+  advanceEnemies(beat);
   fillGauge();
   return {
     ...state,
