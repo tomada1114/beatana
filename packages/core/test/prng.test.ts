@@ -1,8 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { createPrng } from "../src/index.js";
+import { createPrng, resumePrng } from "../src/index.js";
 // Not exported from the package entry yet: the game's rules reach it inside core.
-import { resumePrng } from "../src/prng.js";
 
 // The expected sequences come from an independent BigInt implementation of
 // splitmix32 and xoshiro128**, itself checked against the reference outputs of

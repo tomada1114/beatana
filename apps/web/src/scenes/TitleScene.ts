@@ -3,18 +3,20 @@ import * as Phaser from "phaser";
 import { titleLines } from "../daily/daily.js";
 import { GAME_SLUG, GAME_TITLE } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
-import { colors, layout, radius, space, type } from "../theme/tokens.js";
+import { type RunStart } from "../run/run.js";
+import { strings } from "../strings/ja.js";
+import { colors, layout, space, type } from "../theme/tokens.js";
 import { isActivation, moveFocus } from "../view/focus.js";
 
-import { SceneKey, practiceSeed, type PlayData } from "./keys.js";
+import { SceneKey, practiceSeed } from "./keys.js";
 import {
   CAPTURED_KEYS,
   FocusRing,
   addButton,
-  addPanel,
   addText,
   fadeIn,
   fadeTo,
+  markScene,
   type Button,
 } from "./ui.js";
 
@@ -39,52 +41,57 @@ export class TitleScene extends Phaser.Scene {
     const cy = layout.designHeight / 2;
     const day = this.sessionDay();
     const lines = titleLines(this.platform.storage, GAME_SLUG, day);
-    addText(this, cx, cy - layout.tileSize * 3, GAME_TITLE, type.title);
-    addText(this, cx, cy - layout.tileSize * 2, lines.daily, type.body);
+    addText(this, cx, cy - layout.cellSize * 3.5, GAME_TITLE, type.title);
+    addText(this, cx, cy - layout.cellSize * 2.5, lines.daily, type.body);
     if (lines.best !== null) {
       addText(
         this,
         cx,
-        cy - layout.tileSize * 1.5,
+        cy - layout.cellSize * 2,
         lines.best,
         type.caption,
         colors.textMuted.css,
       );
     }
 
-    const pitch = layout.tapMin + space.unit * 2;
+    const pitch = layout.tapMin + space.unit * 3;
     const top = cy - pitch / 2;
-    addPanel(
-      this,
-      cx - layout.buttonWidth / 2,
-      top - layout.tapMin / 2,
-      layout.buttonWidth,
-      layout.tapMin + pitch,
-    );
     const buttons: Button[] = [
-      addButton(this, cx, top, layout.buttonWidth, "Play daily", true, () => {
-        this.leave({ day });
+      addButton(this, {
+        x: cx,
+        y: top,
+        width: layout.buttonWidth,
+        label: strings.playDaily,
+        primary: true,
+        activate: () => {
+          this.leave({ day });
+        },
       }),
-      addButton(this, cx, top + pitch, layout.buttonWidth, "Practice", false, () => {
-        this.leave({ seed: practiceSeed() });
+      addButton(this, {
+        x: cx,
+        y: top + pitch,
+        width: layout.buttonWidth,
+        label: strings.practice,
+        activate: () => {
+          this.leave({ seed: practiceSeed() });
+        },
       }),
     ];
     addText(
       this,
       cx,
-      cy + layout.tileSize * 2,
-      "Tap a tile to turn it and its neighbours.\nMake every tile the same.",
+      cy + layout.cellSize * 2.5,
+      strings.howToPlay,
       type.caption,
       colors.textMuted.css,
-    ).setAlign("center");
+    );
 
     let focused = 0;
     const ring = new FocusRing(this);
     const focus = (index: number): void => {
       focused = index;
       const button = buttons[focused];
-      if (button)
-        ring.show(button.x, button.y, button.width, button.height, radius.button);
+      if (button) ring.show(button);
     };
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
@@ -106,6 +113,7 @@ export class TitleScene extends Phaser.Scene {
           focus(focused);
       }
     });
+    markScene(this, SceneKey.title);
 
     if (!this.loadingStopped) {
       this.loadingStopped = true;
@@ -114,10 +122,10 @@ export class TitleScene extends Phaser.Scene {
     document.body.dataset["ready"] = "true";
   }
 
-  private leave(data: PlayData): void {
+  private leave(start: RunStart): void {
     if (this.leaving) return;
     this.leaving = true;
     delete document.body.dataset["ready"];
-    fadeTo(this, SceneKey.play, data);
+    fadeTo(this, SceneKey.weaponSelect, start);
   }
 }

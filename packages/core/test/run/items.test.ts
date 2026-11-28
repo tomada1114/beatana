@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { applyMove, type Build, type State } from "../../src/run/index.js";
+import { applyMove, type Build, type State } from "../../src/index.js";
 import { attackOf } from "../battle/helpers.js";
 
 import { CHARGE, PARRY, STRIKE, WAIT, play, quiet, runOf } from "./helpers.js";

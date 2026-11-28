@@ -1,13 +1,15 @@
-import { createPrng, seedFrom, type Prng } from "../../src/index.js";
 import {
   BEATANA_CONFIG,
   applyMove,
   canApply,
   createGame,
+  createPrng,
   isOver,
+  seedFrom,
   type Move,
+  type Prng,
   type State,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 
 const BATTLE_MOVES: readonly Move[] = [
   { t: "move", dir: "up" },

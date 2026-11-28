@@ -1,13 +1,15 @@
-import type { Enemy, EnemySpawn, Player } from "../../src/battle/index.js";
-import { InvalidMoveError } from "../../src/index.js";
 import {
   BEATANA_CONFIG,
+  InvalidMoveError,
   applyMove,
   canApply,
   type Build,
+  type Enemy,
+  type EnemySpawn,
   type Move,
+  type Player,
   type State,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { enemyOf, streamAt } from "../battle/helpers.js";
 import { thrownBy } from "../thrown-by.js";
 

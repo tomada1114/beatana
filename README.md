@@ -17,10 +17,11 @@ pnpm dev
 ```
 
 `pnpm dev` starts Vite's dev server for `apps/web` and runs until stopped; open the URL
-it prints (<http://localhost:5173> unless that port is taken). The page shows the sample
-game's title screen: **Play daily** starts today's board, **Practice** a random one.
-`pnpm build` writes the static site to `apps/web/dist`. Every asset URL in it is
-relative, so the directory can be served from any path.
+it prints (<http://localhost:5173> unless that port is taken). The page shows the title
+screen: the first button starts today's Daily run, the second a Practice run on a random
+seed. Either leads to the weapon choice and then the first of five battles. `pnpm build`
+writes the static site to `apps/web/dist`. Every asset URL in it is relative, so the
+directory can be served from any path.
 
 ## Architecture
 

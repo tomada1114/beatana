@@ -2,6 +2,7 @@ import * as Phaser from "phaser";
 
 import { GAME_TITLE } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
+import { strings } from "../strings/ja.js";
 import { colors, layout, type } from "../theme/tokens.js";
 
 import { SceneKey } from "./keys.js";
@@ -36,22 +37,10 @@ export class BootScene extends Phaser.Scene {
     addText(this, cx, cy - layout.tapMin, GAME_TITLE, type.title);
     const left = cx - layout.progressWidth / 2;
     this.add
-      .rectangle(
-        left,
-        cy,
-        layout.progressWidth,
-        layout.progressHeight,
-        colors.surface.hex,
-      )
+      .rectangle(left, cy, layout.progressWidth, layout.barHeight, colors.surface.hex)
       .setOrigin(0, 0.5);
     const bar = this.add
-      .rectangle(
-        left,
-        cy,
-        layout.progressWidth,
-        layout.progressHeight,
-        colors.accent.hex,
-      )
+      .rectangle(left, cy, layout.progressWidth, layout.barHeight, colors.accent.hex)
       .setOrigin(0, 0.5)
       .setScale(0, 1);
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {
@@ -60,7 +49,7 @@ export class BootScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, () => {
       this.failed = true;
     });
-    // The sample has no assets; a game that adds them loads them here.
+    // No asset ships yet; the sprites and the font are loaded here.
   }
 
   create(): void {
@@ -72,7 +61,7 @@ export class BootScene extends Phaser.Scene {
       this,
       layout.designWidth / 2,
       layout.designHeight / 2 + layout.tapMin,
-      "Couldn't load. Tap to retry.",
+      strings.loadFailed,
       type.body,
     );
     const retry = (): void => {

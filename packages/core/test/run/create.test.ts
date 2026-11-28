@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 
-import { createPrng } from "../../src/index.js";
-import { BEATANA_CONFIG, createGame, type RunConfig } from "../../src/run/index.js";
+import {
+  BEATANA_CONFIG,
+  createGame,
+  createPrng,
+  type RunConfig,
+} from "../../src/index.js";
 import { thrownBy } from "../thrown-by.js";
 
 const SEEDS = Array.from({ length: 200 }, (_unused, seed) => seed);

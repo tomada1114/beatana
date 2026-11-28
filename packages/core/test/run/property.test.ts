@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 
-import { InvalidMoveError, RULES_VERSION } from "../../src/index.js";
 import {
   BEATANA_CONFIG,
+  InvalidMoveError,
+  RULES_VERSION,
   applyMove,
   canApply,
   createGame,
@@ -12,7 +13,7 @@ import {
   type Move,
   type ReplayRecord,
   type State,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { thrownBy } from "../thrown-by.js";
 
 import { MOVE_CAP, playRun, type PlayedRun } from "./player.js";

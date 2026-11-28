@@ -7,14 +7,11 @@ import {
   createSessionDay,
   readBest,
   recordBest,
-  resultButtons,
-  shareText,
   titleLines,
   utcDay,
 } from "../../src/daily/daily.js";
 import { type KeyValueStore } from "../../src/platform/platform.js";
 
-const TITLE = "Test Game";
 const SLUG = "test-game";
 const DAY = "2026-11-05";
 const KEY = "test-game:best:2026-11-05";
@@ -72,46 +69,16 @@ describe("bestKey", () => {
   });
 });
 
-describe("shareText", () => {
-  it("formats a solved board in three lines with no trailing newline", () => {
-    expect(shareText(TITLE, DAY, { score: 14, movesUsed: 7, maxScore: 20 })).toBe(
-      "Test Game 2026-11-05\n14/20 · 7 moves\n▰▰▰▰▰▰▰▱▱▱",
-    );
-  });
-
-  it("fills the bar at score 20 and floors an odd score", () => {
-    expect(shareText(TITLE, DAY, { score: 20, movesUsed: 1, maxScore: 20 })).toBe(
-      "Test Game 2026-11-05\n20/20 · 1 moves\n▰▰▰▰▰▰▰▰▰▰",
-    );
-    expect(
-      shareText(TITLE, DAY, { score: 1, movesUsed: 20, maxScore: 20 }).split("\n")[2],
-    ).toBe("▱▱▱▱▱▱▱▱▱▱");
-  });
-
-  it("scales the bar to another maxScore", () => {
-    expect(
-      shareText(TITLE, DAY, { score: 15, movesUsed: 15, maxScore: 30 }).split("\n"),
-    ).toEqual(["Test Game 2026-11-05", "15/30 · 15 moves", "▰▰▰▰▰▱▱▱▱▱"]);
-    expect(
-      shareText(TITLE, DAY, { score: 7, movesUsed: 3, maxScore: 10 }).split("\n")[2],
-    ).toBe("▰▰▰▰▰▰▰▱▱▱");
-  });
-
-  it("says out of moves for an unsolved board", () => {
-    expect(shareText(TITLE, DAY, { score: 0, movesUsed: 20, maxScore: 20 })).toBe(
-      "Test Game 2026-11-05\n0/20 · out of moves\n▱▱▱▱▱▱▱▱▱▱",
-    );
-  });
-});
-
 describe("readBest", () => {
   it("returns the stored best, or null when none", () => {
     expect(readBest(fakeStore({ [KEY]: "14" }), KEY)).toBe(14);
+    expect(readBest(fakeStore({ [KEY]: "187" }), KEY)).toBe(187);
+    expect(readBest(fakeStore({ [KEY]: "100000" }), KEY)).toBe(100000);
     expect(readBest(fakeStore(), KEY)).toBeNull();
   });
 
   it("ignores a value that is not a positive integer", () => {
-    for (const raw of ["0", "-3", "1.5", "abc", "", "07"]) {
+    for (const raw of ["0", "-3", "1.5", "abc", "", "07", "1e3", " 5"]) {
       expect(readBest(fakeStore({ [KEY]: raw }), KEY)).toBeNull();
     }
   });
@@ -148,26 +115,16 @@ describe("recordBest", () => {
 describe("titleLines", () => {
   it("shows the day and the stored best", () => {
     expect(titleLines(fakeStore({ [KEY]: "14" }), SLUG, DAY)).toEqual({
-      daily: "Daily · 2026-11-05",
-      best: "Best today: 14",
+      daily: "デイリー · 2026-11-05",
+      best: "今日のベスト 14",
     });
   });
 
   it("hides the best line when none is stored", () => {
     expect(titleLines(fakeStore(), SLUG, DAY)).toEqual({
-      daily: "Daily · 2026-11-05",
+      daily: "デイリー · 2026-11-05",
       best: null,
     });
-  });
-});
-
-describe("resultButtons", () => {
-  it("starts a daily Result on Copy result", () => {
-    expect(resultButtons(true)).toEqual(["Copy result", "Again", "Practice", "Title"]);
-  });
-
-  it("has no Copy result on a Practice Result", () => {
-    expect(resultButtons(false)).toEqual(["Again", "Practice", "Title"]);
   });
 });
 

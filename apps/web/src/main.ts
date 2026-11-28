@@ -2,10 +2,12 @@ import * as Phaser from "phaser";
 
 import { createSessionDay } from "./daily/daily.js";
 import { selectPlatform } from "./platform/select.js";
+import { BattleScene } from "./scenes/BattleScene.js";
 import { BootScene } from "./scenes/BootScene.js";
-import { PlayScene } from "./scenes/PlayScene.js";
+import { InterludeScene } from "./scenes/InterludeScene.js";
 import { ResultScene } from "./scenes/ResultScene.js";
 import { TitleScene } from "./scenes/TitleScene.js";
+import { WeaponSelectScene } from "./scenes/WeaponSelectScene.js";
 import { colors, layout } from "./theme/tokens.js";
 
 document.body.style.backgroundColor = colors.bg.css;
@@ -30,7 +32,9 @@ new Phaser.Game({
       platform,
       createSessionDay(() => new Date()),
     ),
-    new PlayScene(platform),
+    new WeaponSelectScene(),
+    new BattleScene(platform),
+    new InterludeScene(),
     new ResultScene(platform),
   ],
 });

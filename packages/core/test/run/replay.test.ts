@@ -1,13 +1,11 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  BEATANA_CONFIG,
   ConfigMismatchError,
   InvalidMoveError,
   RULES_VERSION,
   RulesVersionError,
-} from "../../src/index.js";
-import {
-  BEATANA_CONFIG,
   applyMove,
   createGame,
   isOver,
@@ -15,7 +13,7 @@ import {
   score,
   type Move,
   type ReplayRecord,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { thrownBy } from "../thrown-by.js";
 
 const OPENING: readonly Move[] = [

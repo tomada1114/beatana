@@ -24,13 +24,6 @@ export const colors = {
   danger: color(0xe8a93a, "#E8A93A"),
   health: color(0x47c27f, "#47C27F"),
   enemyBar: color(0xe4e3e0, "#E4E3E0"),
-  // The template sample board's colours: not part of the lock, removed with the
-  // sample in #8.
-  sampleTile0: color(0xe69f00, "#E69F00"),
-  sampleTile1: color(0x2f8fd8, "#2F8FD8"),
-  sampleTile2: color(0x009e73, "#009E73"),
-  sampleTile3: color(0xcc79a7, "#CC79A7"),
-  sampleGlyphOnTile: color(0x15171c, "#15171C"),
 } as const;
 
 /** The font stack and the type scale, in design pixels. */
@@ -84,15 +77,21 @@ export const layout = {
   actionButton: 120,
   /** Milliseconds before the next screen: a pause, not a transition. */
   resultPauseMs: 300,
-  // The template sample's sizes below: not part of the lock, removed with the sample
-  // in #8.
-  tileSize: 112,
-  tileGap: 16,
+  /** The board's left and right margin: seven cells and two margins fill the frame. */
+  boardMargin: 24,
+  /** Height of a build slot in Battle's HUD. */
+  slotHeight: 56,
+  /** Pitch of the HUD's health and spirit rows. */
+  hudRow: 48,
+  /** Width a HUD row keeps for its label, before the bar. */
+  hudLabel: 240,
+  /** Height of the health, spirit and loading bars. */
+  barHeight: 16,
+  /** Width of Boot's loading bar. */
+  progressWidth: 400,
+  /** Height of a weapon card on Weapon select. */
+  cardHeight: 160,
   buttonWidth: 320,
   /** Width of Result's three buttons in one row. */
   rowButtonWidth: 176,
-  progressWidth: 400,
-  progressHeight: 16,
-  /** Pop scale a changed tile reaches mid-tween. */
-  movePopScale: 1.08,
 } as const;
