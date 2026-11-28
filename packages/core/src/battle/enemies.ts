@@ -127,13 +127,15 @@ function land(
     return;
   }
   if (beat.parrying) {
+    beat.parried += 1;
     beat.events.push({ t: "parry", enemy: index });
-    hurtEnemy(beat, index, enemy, beat.config.player.parryDamage);
+    hurtEnemy(beat, index, enemy, beat.kit.parryDamage);
     return;
   }
-  player.health = Math.max(0, player.health - damage);
+  const taken = Math.max(0, damage - beat.kit.guard);
+  player.health = Math.max(0, player.health - taken);
   player.charge = 0;
-  beat.events.push({ t: "hit", target: "player", enemy: index, damage });
+  beat.events.push({ t: "hit", target: "player", enemy: index, damage: taken });
 }
 
 function resolveAnnounced(beat: Beat, index: number, enemy: DraftEnemy): void {
