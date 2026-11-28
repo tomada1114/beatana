@@ -52,9 +52,9 @@ and the loader calls, and removes this line.
 - DotGothic16 Regular ships as its TTF from Google Fonts, unmodified: 2,069,236 bytes,
   SIL Open Font License 1.1, copyright The DotGothic16 Project Authors, no Reserved Font
   Name (https://github.com/google/fonts/tree/main/ofl/dotgothic16, checked 2026-11-27).
-- It is not subset. With the sample's build at 1,393,067 bytes, the font leaves about
-  1.7 MB of the bundle budget for sprites, and every Japanese string renders without a
-  build step or a new dependency. If sprites outgrow the remainder, subsetting the font
+- It is not subset. With the game's build at 1,412,315 bytes, the font leaves about 1.7
+  MB of the bundle budget for sprites, and every Japanese string renders without a build
+  step or a new dependency. If sprites outgrow the remainder, subsetting the font
   (allowed by the OFL, since no name is reserved) is the next step — the owner's
   decision, since the tool is a new dependency.
 

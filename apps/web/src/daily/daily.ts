@@ -1,6 +1,5 @@
 import { type KeyValueStore } from "../platform/platform.js";
-
-const BAR_LENGTH = 10;
+import { strings } from "../strings/ja.js";
 
 /** Returns the UTC calendar date of `now` as `YYYY-MM-DD`. */
 export function utcDay(now: Date): string {
@@ -23,36 +22,6 @@ export function createSessionDay(clock: () => Date): () => string {
 /** The storage key of the best score for `day`: `<slug>:best:<day>`. */
 export function bestKey(slug: string, day: string): string {
   return `${slug}:best:${day}`;
-}
-
-/** The outcome of one finished daily board. */
-export interface DailyOutcome {
-  /** The score, 0 when the board ended unsolved. */
-  readonly score: number;
-  /** The moves played. */
-  readonly movesUsed: number;
-  /** The highest score a board can give. */
-  readonly maxScore: number;
-}
-
-/**
- * Returns the three-line share text, joined by `\n` with no trailing newline:
- * the title and day, the score and moves, and a 10-glyph bar filled in
- * proportion to `score / maxScore`.
- */
-export function shareText(title: string, day: string, outcome: DailyOutcome): string {
-  const max = String(outcome.maxScore);
-  const detail =
-    outcome.score > 0
-      ? `${String(outcome.score)}/${max} · ${String(outcome.movesUsed)} moves`
-      : `0/${max} · out of moves`;
-  const scaled =
-    outcome.maxScore > 0
-      ? Math.floor((outcome.score * BAR_LENGTH) / outcome.maxScore)
-      : 0;
-  const filled = Math.min(BAR_LENGTH, Math.max(0, scaled));
-  const bar = "▰".repeat(filled) + "▱".repeat(BAR_LENGTH - filled);
-  return `${title} ${day}\n${detail}\n${bar}`;
 }
 
 /**
@@ -83,7 +52,7 @@ export function recordBest(
   return true;
 }
 
-/** Title's daily lines: `Daily · <day>`, and `Best today: <n>` or `null` to hide it. */
+/** Title's daily lines: the day, and the stored best or `null` to hide it. */
 export function titleLines(
   storage: KeyValueStore,
   slug: string,
@@ -91,16 +60,9 @@ export function titleLines(
 ): { readonly daily: string; readonly best: string | null } {
   const best = readBest(storage, bestKey(slug, day));
   return {
-    daily: `Daily · ${day}`,
-    best: best === null ? null : `Best today: ${String(best)}`,
+    daily: strings.daily(day),
+    best: best === null ? null : strings.bestToday(best),
   };
-}
-
-/** Result's buttons in focus order; Copy result appears on a daily board only. */
-export function resultButtons(daily: boolean): readonly string[] {
-  return daily
-    ? ["Copy result", "Again", "Practice", "Title"]
-    : ["Again", "Practice", "Title"];
 }
 
 /** The part of the Clipboard API the copy uses. */

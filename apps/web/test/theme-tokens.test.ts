@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { colors, layout, motion, radius, space, type } from "../src/theme/tokens.js";
 
 describe("tokens", () => {
-  it("holds the design lock's colours and the sample's, as numbers and css strings", () => {
+  it("holds the design lock's colours, as numbers and css strings", () => {
     expect(colors).toEqual({
       bg: { hex: 0x0c0c0e, css: "#0C0C0E" },
       surface: { hex: 0x161619, css: "#161619" },
@@ -19,11 +19,6 @@ describe("tokens", () => {
       danger: { hex: 0xe8a93a, css: "#E8A93A" },
       health: { hex: 0x47c27f, css: "#47C27F" },
       enemyBar: { hex: 0xe4e3e0, css: "#E4E3E0" },
-      sampleTile0: { hex: 0xe69f00, css: "#E69F00" },
-      sampleTile1: { hex: 0x2f8fd8, css: "#2F8FD8" },
-      sampleTile2: { hex: 0x009e73, css: "#009E73" },
-      sampleTile3: { hex: 0xcc79a7, css: "#CC79A7" },
-      sampleGlyphOnTile: { hex: 0x15171c, css: "#15171C" },
     });
   });
 
@@ -50,7 +45,7 @@ describe("tokens", () => {
       sceneFadeMs: 150,
       pickInputDelayMs: 250,
     });
-    expect(layout).toMatchObject({
+    expect(layout).toEqual({
       designWidth: 720,
       designHeight: 1280,
       tapMin: 88,
@@ -61,11 +56,20 @@ describe("tokens", () => {
       dpadArm: 96,
       actionButton: 120,
       resultPauseMs: 300,
+      boardMargin: 24,
+      slotHeight: 56,
+      hudRow: 48,
+      hudLabel: 240,
+      barHeight: 16,
+      progressWidth: 400,
+      cardHeight: 160,
+      buttonWidth: 320,
+      rowButtonWidth: 176,
     });
   });
 
   it("fits seven cells and their side margins in the frame", () => {
-    expect(layout.cellSize * 7 + 24 * 2).toBe(layout.designWidth);
+    expect(layout.cellSize * 7 + layout.boardMargin * 2).toBe(layout.designWidth);
   });
 
   it("keeps Result's three buttons in one row of the frame, each a full tap target", () => {

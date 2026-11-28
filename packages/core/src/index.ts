@@ -1,20 +1,47 @@
+export type {
+  Announced,
+  AnnouncedAttack,
+  AnnouncedStep,
+  AttackConfig,
+  AttackKind,
+  Cell,
+  Direction,
+  Enemy,
+  EnemyKind,
+  EnemySpawn,
+  Phase,
+  Player,
+} from "./battle/index.js";
 export {
   ConfigMismatchError,
   InvalidMoveError,
   RulesVersionError,
   type InvalidMoveReason,
 } from "./errors.js";
-export { createPrng, type Prng } from "./prng.js";
-export { replay, type ReplayRecord, type ReplayResult } from "./replay.js";
+export { createPrng, resumePrng, type Prng, type PrngState } from "./prng.js";
 export { RULES_VERSION } from "./rules-version.js";
-export { createGame } from "./sample/generate.js";
 export {
-  SAMPLE_CONFIG,
+  BEATANA_CONFIG,
   applyMove,
+  canApply,
+  createGame,
   isOver,
+  replay,
   score,
-  type Config,
+  type ArtId,
+  type BeatEvent,
+  type Build,
+  type FusionId,
+  type Item,
   type Move,
+  type Option,
+  type ReplayRecord,
+  type ReplayResult,
+  type RunConfig,
   type State,
-} from "./sample/rules.js";
+  type SubWeapon,
+  type SubWeaponId,
+  type WeaponConfig,
+  type WeaponId,
+} from "./run/index.js";
 export { dailySeed, seedFrom } from "./seed.js";

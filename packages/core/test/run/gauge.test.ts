@@ -7,7 +7,7 @@ import {
   score,
   type Move,
   type RunConfig,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { attackOf, streamAt } from "../battle/helpers.js";
 
 import {

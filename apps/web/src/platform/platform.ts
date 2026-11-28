@@ -32,9 +32,9 @@ export interface Platform {
   loadingStart(): void;
   /** Title first became interactive. */
   loadingStop(): void;
-  /** A board became playable. */
+  /** A run's first battle became playable. */
   gameplayStart(): void;
-  /** Gameplay broke off: entering Result, or Back from Play. */
+  /** Gameplay broke off: the run ended, or the player gave up. */
   gameplayStop(): void;
   /** The stored Daily best increased. */
   happytime(): void;

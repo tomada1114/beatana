@@ -165,15 +165,6 @@ describe("contrast pairs", () => {
       "controlBorder / bg (control outline)": "3.87",
       "controlBorder / surface (cell grid, slot outline)": "3.58",
       "controlBorder / surfaceRaised (card outline)": "3.25",
-      "sampleTile0 / surface (sample, #8)": "8.02",
-      "sampleTile1 / surface (sample, #8)": "5.20",
-      "sampleTile1 / bg (sample, #8)": "5.62",
-      "sampleTile2 / surface (sample, #8)": "5.28",
-      "sampleTile3 / surface (sample, #8)": "5.90",
-      "sampleGlyphOnTile / sampleTile0 (sample, #8)": "7.96",
-      "sampleGlyphOnTile / sampleTile1 (sample, #8)": "5.16",
-      "sampleGlyphOnTile / sampleTile2 (sample, #8)": "5.24",
-      "sampleGlyphOnTile / sampleTile3 (sample, #8)": "5.86",
     });
   });
 });

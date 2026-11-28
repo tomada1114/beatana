@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { createPrng } from "../../src/index.js";
-import { resumePrng } from "../../src/prng.js";
 import {
   applyMove,
   canApply,
+  createPrng,
+  resumePrng,
   type Build,
   type Move,
   type Option,
   type State,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { streamAt } from "../battle/helpers.js";
 
 import {

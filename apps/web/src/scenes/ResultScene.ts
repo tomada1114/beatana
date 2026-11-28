@@ -1,32 +1,28 @@
 import * as Phaser from "phaser";
 
-import {
-  SHARE_BOX_STYLE,
-  bestKey,
-  copyText,
-  recordBest,
-  resultButtons,
-  shareText,
-} from "../daily/daily.js";
+import { SHARE_BOX_STYLE, copyText } from "../daily/daily.js";
 import { GAME_SLUG, GAME_TITLE } from "../game-info.js";
 import { type Platform } from "../platform/platform.js";
-import { colors, layout, radius, space, type } from "../theme/tokens.js";
-import { isActivation, moveFocus, resultLines } from "../view/board-view.js";
+import { restartOf, type Run, type RunStart } from "../run/run.js";
+import { strings } from "../strings/ja.js";
+import { colors, layout, space, type } from "../theme/tokens.js";
+import { isActivation, moveFocus } from "../view/focus.js";
+import { recordRunBest, toResultView, type ResultAction } from "../view/result-view.js";
 
-import { SceneKey, practiceSeed, type PlayData, type ResultData } from "./keys.js";
+import { SceneKey, practiceSeed } from "./keys.js";
 import {
   CAPTURED_KEYS,
   FocusRing,
   addButton,
-  addPanel,
   addText,
   fadeIn,
   fadeTo,
+  markScene,
   type Button,
 } from "./ui.js";
 
 /**
- * The outcome and score of a board, with Again, Practice and Title; a daily board
+ * The outcome and score of a run, with Again, Practice and Title; a Daily run
  * also records its best and offers Copy result.
  */
 export class ResultScene extends Phaser.Scene {
@@ -41,97 +37,72 @@ export class ResultScene extends Phaser.Scene {
     this.platform = platform;
   }
 
-  create(data: ResultData): void {
+  create(run: Run): void {
     this.leaving = false;
     fadeIn(this);
-    const cx = layout.designWidth / 2;
-    const cy = layout.designHeight / 2;
-    const lines = resultLines(data.points, data.limit);
-    addText(this, cx, cy - layout.tileSize * 2, lines.headline, type.title);
-    addText(this, cx, cy - layout.tileSize, lines.score, type.heading);
+    const newBest = recordRunBest(this.platform.storage, GAME_SLUG, run);
+    if (newBest) this.platform.happytime();
+    const view = toResultView(run, GAME_TITLE, newBest);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
       this.removeShareBox();
     });
 
-    const { day } = data;
-    let share = "";
-    if (day !== undefined) {
-      if (recordBest(this.platform.storage, bestKey(GAME_SLUG, day), data.points)) {
-        this.platform.happytime();
-        addText(
-          this,
-          cx,
-          cy - layout.tileSize / 2,
-          "New best!",
-          type.body,
-          colors.accent.css,
-        );
-      }
-      share = shareText(GAME_TITLE, day, {
-        score: data.points,
-        movesUsed: data.movesUsed,
-        maxScore: data.limit,
-      });
+    const cx = layout.designWidth / 2;
+    const line = layout.tapMin;
+    let y = line * 2;
+    addText(this, cx, y, view.headline, type.title);
+    y += line + space.unit * 2;
+    addText(this, cx, y, view.score, type.heading);
+    y += line;
+    const lines: readonly (readonly [text: string | null, fill: string])[] = [
+      [view.breakdown, colors.text.css],
+      [view.newBest, colors.accent.css],
+      [view.reached, colors.text.css],
+    ];
+    for (const [text, fill] of lines) {
+      if (text === null) continue;
+      addText(this, cx, y, text, type.body, fill);
+      y += line - space.unit * 3;
     }
-    const replay: PlayData = day === undefined ? { seed: data.seed } : { day };
-    const actions: Readonly<Record<string, () => void>> = {
-      "Copy result": () => {
+    y += space.unit * 3;
+    addText(this, cx, y, view.build, type.caption, colors.textMuted.css)
+      .setAlign("center")
+      .setWordWrapWidth(layout.designWidth - layout.boardMargin * 2);
+
+    const share = view.share ?? "";
+    const actions: Readonly<Record<ResultAction, () => void>> = {
+      copy: () => {
         void copyText(share, globalThis.navigator.clipboard).then((copied) => {
           if (!copied && !this.leaving && this.sys.isActive()) this.showShareBox(share);
         });
       },
-      Again: () => {
-        this.leave(SceneKey.play, replay);
+      again: () => {
+        this.leave(SceneKey.weaponSelect, restartOf(run));
       },
-      Practice: () => {
-        this.leave(SceneKey.play, { seed: practiceSeed() } satisfies PlayData);
+      practice: () => {
+        this.leave(SceneKey.weaponSelect, { seed: practiceSeed() });
       },
-      // Leaving Result for Title sends no platform event: Play already sent gameplayStop.
-      Title: () => {
+      // Leaving Result for Title sends no platform event: Battle already sent gameplayStop.
+      title: () => {
         this.leave(SceneKey.title);
       },
     };
 
-    const labels = resultButtons(day !== undefined);
-    const rowLabels = labels.filter((label) => label !== "Copy result");
+    const row = view.buttons.filter((button) => button.action !== "copy");
     const pitch = layout.rowButtonWidth + space.unit * 2;
-    const rowWidth =
-      layout.rowButtonWidth * rowLabels.length +
-      space.unit * 2 * (rowLabels.length - 1);
-    const copyY = cy + layout.tileSize / 2;
-    const rowY = cy + layout.tileSize * (day === undefined ? 1 : 2);
-    if (labels.includes("Copy result")) {
-      addPanel(
-        this,
-        cx - layout.buttonWidth / 2,
-        copyY - layout.tapMin / 2,
-        layout.buttonWidth,
-        layout.tapMin,
-      );
-    }
-    addPanel(
-      this,
-      cx - rowWidth / 2,
-      rowY - layout.tapMin / 2,
-      rowWidth,
-      layout.tapMin,
-    );
-    const buttons: Button[] = labels.map((label, index) => {
-      const action = actions[label] ?? (() => undefined);
-      const primary = index === 0;
-      if (label === "Copy result") {
-        return addButton(this, cx, copyY, layout.buttonWidth, label, primary, action);
-      }
-      const slot = rowLabels.indexOf(label) - (rowLabels.length - 1) / 2;
-      return addButton(
-        this,
-        cx + slot * pitch,
-        rowY,
-        layout.rowButtonWidth,
-        label,
-        primary,
-        action,
-      );
+    const copyY = layout.designHeight / 2 + line * 2;
+    const rowY = copyY + line + space.unit * 3;
+    const buttons: Button[] = view.buttons.map((button, index) => {
+      const column = row.indexOf(button);
+      const inRow = column >= 0;
+      return addButton(this, {
+        x: inRow ? cx + (column - (row.length - 1) / 2) * pitch : cx,
+        y: inRow ? rowY : copyY,
+        width: inRow ? layout.rowButtonWidth : layout.buttonWidth,
+        label: button.label,
+        primary: index === 0,
+        activate: actions[button.action],
+      });
     });
 
     let focused = 0;
@@ -139,8 +110,7 @@ export class ResultScene extends Phaser.Scene {
     const focus = (index: number): void => {
       focused = index;
       const button = buttons[focused];
-      if (button)
-        ring.show(button.x, button.y, button.width, button.height, radius.button);
+      if (button) ring.show(button);
     };
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
     this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
@@ -165,6 +135,7 @@ export class ResultScene extends Phaser.Scene {
           focus(focused);
       }
     });
+    markScene(this, SceneKey.result);
   }
 
   private showShareBox(text: string): void {
@@ -173,7 +144,7 @@ export class ResultScene extends Phaser.Scene {
     box.readOnly = true;
     box.value = text;
     box.rows = 3;
-    box.setAttribute("aria-label", "Result to copy");
+    box.setAttribute("aria-label", strings.shareBoxLabel);
     for (const [property, value] of Object.entries(SHARE_BOX_STYLE)) {
       box.style.setProperty(property, value);
     }
@@ -217,9 +188,9 @@ export class ResultScene extends Phaser.Scene {
     this.restoreCaptures();
   }
 
-  private leave(key: string, data?: PlayData): void {
+  private leave(key: string, start?: RunStart): void {
     if (this.leaving) return;
     this.leaving = true;
-    fadeTo(this, key, data);
+    fadeTo(this, key, start);
   }
 }

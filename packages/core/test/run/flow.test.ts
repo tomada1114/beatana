@@ -8,7 +8,7 @@ import {
   isOver,
   score,
   type Move,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { attackOf, streamAt } from "../battle/helpers.js";
 
 import {

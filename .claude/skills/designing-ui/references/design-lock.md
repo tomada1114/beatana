@@ -3,10 +3,6 @@
 Binding values for Beatana. `apps/web/src/theme/tokens.ts` holds the same values as
 code; `docs/design/design-direction.md` is the research record this was written from.
 
-`tokens.ts` also keeps the template sample board's colours (`colors.sampleTile0`–
-`sampleTile3`, `colors.sampleGlyphOnTile`, each with a contrast pair) and its sizes
-until #8 deletes the sample; they are not part of this lock and go with it.
-
 ## Direction
 
 - **Primary reference:** design-atlas `pulse-track` — a near-black ground, one
@@ -73,18 +69,27 @@ until #8 deletes the sample; they are not part of this lock and go with it.
 
 Layout tokens (`layout`, design px unless noted):
 
-| Token           | Value                                          |
-| --------------- | ---------------------------------------------- |
-| `designWidth`   | 720                                            |
-| `designHeight`  | 1280                                           |
-| `tapMin`        | 88                                             |
-| `focusRing`     | 4                                              |
-| `focusOffset`   | 4                                              |
-| `cellSize`      | 96 (7 columns = 672, 24 side margins)          |
-| `spriteScale`   | integer only; 6 for 16 px sprites, 3 for 32 px |
-| `dpadArm`       | 96                                             |
-| `actionButton`  | 120                                            |
-| `resultPauseMs` | 300                                            |
+| Token            | Value                                          |
+| ---------------- | ---------------------------------------------- |
+| `designWidth`    | 720                                            |
+| `designHeight`   | 1280                                           |
+| `tapMin`         | 88                                             |
+| `focusRing`      | 4                                              |
+| `focusOffset`    | 4                                              |
+| `cellSize`       | 96 (7 columns = 672, 24 side margins)          |
+| `spriteScale`    | integer only; 6 for 16 px sprites, 3 for 32 px |
+| `dpadArm`        | 96                                             |
+| `actionButton`   | 120                                            |
+| `resultPauseMs`  | 300                                            |
+| `boardMargin`    | 24, left and right of the board                |
+| `slotHeight`     | 56, a build slot in Battle's HUD               |
+| `hudRow`         | 48, the pitch of the health and spirit rows    |
+| `hudLabel`       | 240, a HUD row's label before its bar          |
+| `barHeight`      | 16, the health, spirit and loading bars        |
+| `progressWidth`  | 400, Boot's loading bar                        |
+| `cardHeight`     | 160, a weapon card on Weapon select            |
+| `buttonWidth`    | 320, a full-width button                       |
+| `rowButtonWidth` | 176, each of Result's three buttons in one row |
 
 `focusRing` is 4, not the template's 2, to stay on the 4 px outline step.
 

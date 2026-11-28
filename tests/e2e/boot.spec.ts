@@ -1,6 +1,8 @@
 import { expect as baseExpect, test } from "@playwright/test";
 
-test("the built game boots, starts Practice, and plays one move", async ({ page }) => {
+test("the built game boots, starts Practice with the blade, and plays one beat", async ({
+  page,
+}) => {
   const errors: string[] = [];
   page.on("console", (message) => {
     if (message.type() === "error") errors.push(`console.error: ${message.text()}`);
@@ -19,17 +21,22 @@ test("the built game boots, starts Practice, and plays one move", async ({ page 
     timeout: 10_000,
   });
 
-  // Down reaches Practice whether or not a button sits above it; focus clamps.
+  // Play daily is focused; one Down reaches Practice.
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
 
-  // Play sets body[data-scene="play"] once its key listener exists, so one
-  // press must count; #debug-moves is visually hidden, so read its text only.
-  await expect(page.locator('body[data-scene="play"]')).toBeAttached();
-  const moves = page.locator("#debug-moves");
-  await expect(moves).toHaveText("0");
+  // Each scene names itself once its key listener exists, so a press sent
+  // after the name appears cannot fall into the fade before it.
+  await expect(page.locator('body[data-scene="weapon-select"]')).toBeAttached();
   await page.keyboard.press("Enter");
-  await expect(moves).toHaveText("1");
+
+  // #debug-moves is visually hidden, so read its text only. The weapon move is
+  // not a beat; one Space (wait) is.
+  await expect(page.locator('body[data-scene="battle"]')).toBeAttached();
+  const beats = page.locator("#debug-moves");
+  await expect(beats).toHaveText("0");
+  await page.keyboard.press("Space");
+  await expect(beats).toHaveText("1");
 
   baseExpect(errors).toEqual([]);
 });

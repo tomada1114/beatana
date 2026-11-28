@@ -87,59 +87,5 @@
     "fg": "controlBorder",
     "bg": "surfaceRaised",
     "kind": "ui"
-  },
-  {
-    "name": "sampleTile0 / surface (sample, #8)",
-    "fg": "sampleTile0",
-    "bg": "surface",
-    "kind": "ui"
-  },
-  {
-    "name": "sampleTile1 / surface (sample, #8)",
-    "fg": "sampleTile1",
-    "bg": "surface",
-    "kind": "ui"
-  },
-  {
-    "name": "sampleTile1 / bg (sample, #8)",
-    "fg": "sampleTile1",
-    "bg": "bg",
-    "kind": "ui"
-  },
-  {
-    "name": "sampleTile2 / surface (sample, #8)",
-    "fg": "sampleTile2",
-    "bg": "surface",
-    "kind": "ui"
-  },
-  {
-    "name": "sampleTile3 / surface (sample, #8)",
-    "fg": "sampleTile3",
-    "bg": "surface",
-    "kind": "ui"
-  },
-  {
-    "name": "sampleGlyphOnTile / sampleTile0 (sample, #8)",
-    "fg": "sampleGlyphOnTile",
-    "bg": "sampleTile0",
-    "kind": "text"
-  },
-  {
-    "name": "sampleGlyphOnTile / sampleTile1 (sample, #8)",
-    "fg": "sampleGlyphOnTile",
-    "bg": "sampleTile1",
-    "kind": "text"
-  },
-  {
-    "name": "sampleGlyphOnTile / sampleTile2 (sample, #8)",
-    "fg": "sampleGlyphOnTile",
-    "bg": "sampleTile2",
-    "kind": "text"
-  },
-  {
-    "name": "sampleGlyphOnTile / sampleTile3 (sample, #8)",
-    "fg": "sampleGlyphOnTile",
-    "bg": "sampleTile3",
-    "kind": "text"
   }
 ]

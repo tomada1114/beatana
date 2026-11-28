@@ -222,8 +222,9 @@ Platform events follow the template: `gameplayStart` when Battle 1 becomes playa
 └───────────────────────────┘
 ```
 
-- Share text (Daily): `Beatana 2026-11-26 — 187 — Blade / Stars / Lunge`. Clipboard
-  failure: the text is shown in a selectable box.
+- Share text (Daily): `Beatana 2026-11-26 — 187 — 刀 / 手裏剣 / 踏み込み`, every item of
+  the build by its in-game Japanese name. Clipboard failure: the text is shown in a
+  selectable box.
 - Again returns to Weapon select with the same seed; Practice with a new seed.
 - Practice shows no best line, no "New best!" and no Copy result.
 - Focus order: Copy result (Daily only), Again, Practice, Title.

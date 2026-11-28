@@ -6,7 +6,7 @@ import {
   type Move,
   type State,
   type SubWeapon,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 import { attackOf, streamAt } from "../battle/helpers.js";
 
 import { CHARGE, PARRY, STRIKE, WAIT, play, quiet, runOf } from "./helpers.js";

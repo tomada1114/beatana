@@ -23,8 +23,6 @@ description: >
   values as code. When the two disagree, that is a bug to fix in one change, not a
   choice between them. `docs/design/design-direction.md` is the record the lock was
   written from.
-- `tokens.ts` also keeps the sample board's `sampleTile*` colours and sizes outside the
-  lock until #8 deletes the sample (the lock's own note says so).
 - Changing a value inside the direction is an edit. Changing the direction itself (a
   light theme, textures, image tiles) is a new design stage, not an edit.
 - The role rules are what review catches most: `accent` (vermilion) is only what the

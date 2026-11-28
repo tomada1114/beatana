@@ -1,13 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { dailySeed } from "../../src/index.js";
 import {
   BEATANA_CONFIG,
   createGame,
+  dailySeed,
   replay,
   type Move,
   type RunConfig,
-} from "../../src/run/index.js";
+} from "../../src/index.js";
 
 // Every expected value here is a literal, produced once and frozen. A value
 // that changes means recorded runs no longer replay to the same result: after
