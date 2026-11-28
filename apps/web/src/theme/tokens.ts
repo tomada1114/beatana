@@ -56,9 +56,13 @@ export const motion = {
   /** Enemy and sub-weapon actions start this long after the player's. */
   enemyDelayMs: 80,
   flashMs: 60,
+  /** No element flashes more often than this in any one second. */
+  flashesPerSecondMax: 3,
   shakePx: 4,
   shakeMs: 120,
   damageNumberMs: 400,
+  /** How far a damage number rises while it fades. */
+  damageRisePx: 24,
   sceneFadeMs: 150,
   pickInputDelayMs: 250,
 } as const;
