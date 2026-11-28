@@ -106,7 +106,7 @@ export function takeOption(state: State, option: Option): State {
   const { main, subs, arts } = state.build;
   switch (option.t) {
     case "sub":
-      return built(state, { subs: [...subs, newSub(state.config, option.id)] });
+      return built(state, { subs: [...subs, newSub(state, option.id)] });
     case "art":
       return built(state, { arts: [...arts, { id: option.id, level: 1 }] });
     case "level":

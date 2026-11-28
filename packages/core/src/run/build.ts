@@ -1,6 +1,6 @@
 import { plainKit, type Kit } from "../battle/beat.js";
 
-import type { RunConfig, SubWeaponId } from "./config.js";
+import type { SubWeaponId } from "./config.js";
 import type { Item, State, SubWeapon } from "./state.js";
 
 /** The value a table lists for a 1-based position; 0 where it lists none. */
@@ -14,27 +14,39 @@ export function levelOf(items: readonly Item<string>[], id: string): number {
 }
 
 /**
- * The beats between two firings of a sub-weapon; 0 for the shadow double,
- * which fires with a strike instead.
+ * The beats between two firings of a sub-weapon, with what its level and the
+ * quick hands take off, never under the config's floor; 0 for the shadow
+ * double, which fires with a strike instead.
  */
-export function intervalOf(config: RunConfig, sub: Pick<SubWeapon, "id">): number {
-  const { stars, firepot, chain } = config.subs;
+export function intervalOf(
+  state: Pick<State, "config" | "build">,
+  sub: Pick<SubWeapon, "id" | "level">,
+): number {
+  const { floor, stars, firepot, chain } = state.config.subs;
+  const sooner = listed(
+    state.config.arts.hands.sooner,
+    levelOf(state.build.arts, "hands"),
+  );
+  const paced = (interval: number): number => Math.max(floor, interval - sooner);
   switch (sub.id) {
     case "stars":
     case "starstorm":
-      return stars.interval;
+      return paced(stars.interval);
     case "firepot":
-      return firepot.interval;
+      return paced(firepot.interval);
     case "chain":
-      return chain.interval;
+      return paced(chain.interval - (sub.level - 1) * chain.levelSooner);
     case "double":
       return 0;
   }
 }
 
 /** A sub-weapon as a pick adds it: level 1, a whole interval from firing. */
-export function newSub(config: RunConfig, id: SubWeaponId): SubWeapon {
-  return { id, level: 1, timer: intervalOf(config, { id }) };
+export function newSub(
+  state: Pick<State, "config" | "build">,
+  id: SubWeaponId,
+): SubWeapon {
+  return { id, level: 1, timer: intervalOf(state, { id, level: 1 }) };
 }
 
 /**

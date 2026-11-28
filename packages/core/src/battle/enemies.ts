@@ -26,7 +26,7 @@ export function cycleOf(
 }
 
 /** The cell and its four neighbours, in the order every rule lists them. */
-function plus(centre: Cell): Cell[] {
+export function plus(centre: Cell): Cell[] {
   return [
     centre,
     { col: centre.col, row: centre.row - 1 },

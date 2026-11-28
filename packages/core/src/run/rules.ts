@@ -9,6 +9,7 @@ import { kitOf, levelOf, listed } from "./build.js";
 import type { WeaponId } from "./config.js";
 import { openPick, takeOption } from "./offers.js";
 import type { BeatEvent, Move, Option, State } from "./state.js";
+import { fireSubWeapons } from "./subweapons.js";
 
 // A move arrives as JSON, so its kind is checked at runtime before any switch
 // trusts it.
@@ -126,11 +127,14 @@ function beat(state: State, move: BattleMove): State {
   const prng = resumePrng(state.streams.enemy);
   const events: BeatEvent[] = [];
   let gained = 0;
+  let { subs } = state.build;
   const played = playBeat(state, move, {
     kit: kitOf(state),
     prng,
     events,
-    fireSubWeapons: () => undefined,
+    fireSubWeapons: (open) => {
+      subs = fireSubWeapons(open, state, events);
+    },
     fillGauge: (open) => {
       gained = spiritOf(state, open);
       if (gained > 0) {
@@ -148,6 +152,7 @@ function beat(state: State, move: BattleMove): State {
     streams: { ...state.streams, enemy: prng.state() },
     player: played.player,
     enemies: played.enemies,
+    build: { ...state.build, subs },
     gauge: filled % size,
     spirit: state.spirit + gained,
     picks: state.picks + Math.floor(filled / size),
