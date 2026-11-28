@@ -74,7 +74,7 @@ export function stateOf(change: StateChange = {}): State {
   };
 }
 
-/** Every integer leaf of a JSON value, however deep. */
+/** Every leaf of a JSON value, however deep. */
 export function leaves(value: unknown): unknown[] {
   if (typeof value === "object" && value !== null) {
     return Object.values(value).flatMap((inner) => leaves(inner));

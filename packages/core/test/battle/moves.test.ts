@@ -353,6 +353,17 @@ describe("a beat", () => {
     expect(applyMove(state, { t: "wait" }).streams).toStrictEqual({ enemy: next });
   });
 
+  it("carries over what a wider state holds beside the battle", () => {
+    const state = { ...stateOf(), streams: { enemy: 0, offers: 9 }, spirit: 4 };
+
+    const next = applyMove(state, { t: "wait" });
+
+    expect(next).toMatchObject({
+      spirit: 4,
+      streams: { enemy: 1789933344, offers: 9 },
+    });
+  });
+
   it("replaces the previous beat's events", () => {
     const state = stateOf({
       lastBeat: [{ t: "hit", target: "enemy", enemy: 0, damage: 3 }],
