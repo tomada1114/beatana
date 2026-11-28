@@ -57,6 +57,7 @@ import {
   fadeIn,
   fadeTo,
   markScene,
+  onKeyDown,
   textStyle,
   type Button,
 } from "./ui.js";
@@ -166,7 +167,7 @@ export class BattleScene extends Phaser.Scene {
     this.ring = new FocusRing(this, OVERLAY_DEPTH + 1);
 
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
-    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+    onKeyDown(this, (event) => {
       this.key(event);
     });
     markScene(this, SceneKey.battle);

@@ -15,6 +15,7 @@ import {
   fadeIn,
   fadeTo,
   markScene,
+  onKeyDown,
   onTap,
   strokeFocusRing,
   textStyle,
@@ -117,7 +118,7 @@ export class WeaponSelectScene extends Phaser.Scene {
     this.ring = this.add.graphics().setDepth(1);
     this.select(this.selected);
     this.input.keyboard?.addCapture(CAPTURED_KEYS);
-    this.input.keyboard?.on("keydown", (event: KeyboardEvent) => {
+    onKeyDown(this, (event) => {
       if (isActivation(event)) {
         this.start();
         return;
