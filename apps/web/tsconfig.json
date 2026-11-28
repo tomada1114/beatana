@@ -11,8 +11,10 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "lib": ["ES2023", "DOM"],
+    // credits.json is imported by Credits and its view helper's test.
+    "resolveJsonModule": true,
     "types": ["vite/client"]
   },
-  "include": ["src"],
+  "include": ["src", "src/**/*.json"],
   "references": [{ "path": "../../packages/core" }]
 }

@@ -6,6 +6,7 @@ export const SceneKey = {
   battle: "battle",
   interlude: "interlude",
   result: "result",
+  credits: "credits",
 } as const;
 
 /** A fresh Practice seed; randomness stays in `apps/web` and enters core as a value. */

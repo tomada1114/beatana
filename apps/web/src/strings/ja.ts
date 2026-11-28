@@ -22,6 +22,9 @@ export const strings = {
   playDaily: "デイリーで遊ぶ",
   practice: "練習",
   howToPlay: "行動ひとつで一拍すすむ",
+  credits: "クレジット",
+  creditsKind: { sprite: "スプライト", font: "フォント" },
+  creditsCode: "コード",
 
   back: "← 戻る",
   chooseWeapon: "武器を選ぶ",

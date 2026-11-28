@@ -9,3 +9,4 @@ pnpm-lock.yaml linguist-generated=true
 *.ico binary
 *.pdf binary
 *.tgz binary
+*.ttf binary

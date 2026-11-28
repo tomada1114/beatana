@@ -1,12 +1,16 @@
 import * as Phaser from "phaser";
 
 import { GAME_TITLE } from "../game-info.js";
+import { warn } from "../platform/diagnostics.js";
 import { type Platform } from "../platform/platform.js";
 import { strings } from "../strings/ja.js";
 import { colors, layout, type } from "../theme/tokens.js";
+import { bootStep } from "../view/boot-state.js";
 
 import { SceneKey } from "./keys.js";
 import { addText } from "./ui.js";
+
+const FONT_KEY = "DotGothic16";
 
 interface BootData {
   readonly retry?: boolean;
@@ -14,7 +18,7 @@ interface BootData {
 
 /** Loads the assets behind a progress bar, then opens Title. */
 export class BootScene extends Phaser.Scene {
-  private failed = false;
+  private failed: string[] = [];
   private retrying = false;
 
   private readonly platform: Platform;
@@ -25,7 +29,7 @@ export class BootScene extends Phaser.Scene {
   }
 
   init(data: BootData): void {
-    this.failed = false;
+    this.failed = [];
     this.retrying = data.retry === true;
   }
 
@@ -46,17 +50,27 @@ export class BootScene extends Phaser.Scene {
     this.load.on(Phaser.Loader.Events.PROGRESS, (value: number) => {
       bar.setScale(value, 1);
     });
-    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, () => {
-      this.failed = true;
+    this.failed = [];
+    this.load.on(Phaser.Loader.Events.FILE_LOAD_ERROR, (file: Phaser.Loader.File) => {
+      this.failed.push(file.key);
     });
-    // No asset ships yet; the sprites and the font are loaded here.
+    this.load.font(FONT_KEY, "assets/fonts/DotGothic16-Regular.ttf", "truetype");
   }
 
   create(): void {
-    if (!this.failed) {
+    // Phaser's font loader only warns on a failed font and reports it complete, so
+    // Boot checks that the face actually arrived.
+    const fontLoaded = [...document.fonts].some(
+      (face) =>
+        face.family.replaceAll('"', "") === FONT_KEY && face.status === "loaded",
+    );
+    if (!fontLoaded && !this.failed.includes(FONT_KEY)) this.failed.push(FONT_KEY);
+    const step = bootStep(this.failed);
+    if (step.t === "title") {
       this.scene.start(SceneKey.title);
       return;
     }
+    warn(step.warning);
     addText(
       this,
       layout.designWidth / 2,
