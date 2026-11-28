@@ -1,6 +1,6 @@
 import type { Beat } from "../battle/beat.js";
 import { createBattle } from "../battle/create.js";
-import { canApply as canPlayBeat, playBeat } from "../battle/rules.js";
+import { playBeat, refusalOf as battleRefusal } from "../battle/rules.js";
 import type { Move as BattleMove } from "../battle/state.js";
 import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
 import { resumePrng } from "../prng.js";
@@ -30,36 +30,68 @@ type Action =
   | Exclude<Move, { readonly t: "take" }>
   | { readonly t: "take"; readonly option: Option };
 
+const RUN_MOVES: ReadonlySet<string> = new Set<Move["t"]>([
+  "weapon",
+  "move",
+  "strike",
+  "charge",
+  "parry",
+  "wait",
+  "take",
+  "reroll",
+  "continue",
+]);
+
 /**
  * Reads a move against the state: the action to play, or why there is none.
  *
  * @remarks
- * The reasons are the nearest of the two `InvalidMoveError` knows: `game-over`
- * for a finished run, `cell-out-of-range` for everything else.
+ * `game-over` for any move of a finished run, `not-a-move` for a kind the
+ * rules do not know, `wrong-phase` for a move the phase does not take,
+ * `unknown-weapon`, `not-offered` and `no-reroll` for the refusals of their
+ * phase, and a battle move's own refusal from the battle's rules.
  */
 function actionOf(state: State, move: Move): Action | InvalidMoveReason {
-  const refused = "cell-out-of-range";
+  if (state.phase === "over") {
+    return "game-over";
+  }
+  if (!RUN_MOVES.has(move.t)) {
+    return "not-a-move";
+  }
   switch (state.phase) {
     case "weapon":
-      return move.t === "weapon" && Object.hasOwn(state.config.weapons, move.id)
-        ? move
-        : refused;
-    case "battle":
-      return isBattleMove(move) && canPlayBeat(state, move) ? move : refused;
-    case "pick": {
-      if (move.t === "reroll" && state.rerolls > 0) {
-        return move;
+      if (move.t !== "weapon") {
+        return "wrong-phase";
       }
-      const option =
-        move.t === "take" && Number.isInteger(move.slot)
-          ? state.options[move.slot]
-          : undefined;
-      return option === undefined ? refused : { t: "take", option };
-    }
+      return Object.hasOwn(state.config.weapons, move.id) ? move : "unknown-weapon";
+    case "battle":
+      if (!isBattleMove(move)) {
+        return "wrong-phase";
+      }
+      return battleRefusal(state, move) ?? move;
+    case "pick":
+      return pickAction(state, move);
     case "interlude":
-      return move.t === "continue" ? move : refused;
-    case "over":
-      return "game-over";
+      return move.t === "continue" ? move : "wrong-phase";
+  }
+}
+
+function pickAction(state: State, move: Move): Action | InvalidMoveReason {
+  switch (move.t) {
+    case "reroll":
+      return state.rerolls > 0 ? move : "no-reroll";
+    case "take": {
+      const option = Number.isInteger(move.slot) ? state.options[move.slot] : undefined;
+      return option === undefined ? "not-offered" : { t: "take", option };
+    }
+    case "weapon":
+    case "continue":
+    case "move":
+    case "strike":
+    case "charge":
+    case "parry":
+    case "wait":
+      return "wrong-phase";
   }
 }
 

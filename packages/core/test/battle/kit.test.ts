@@ -95,8 +95,13 @@ describe("a beat played under a kit", () => {
     const refused = stateOf({ player: { col: 1 } });
 
     expect(thrownBy(() => play(state, move))).toBeInstanceOf(InvalidMoveError);
+    expect(thrownBy(() => play(state, move))).toMatchObject({
+      code: "ERR_INVALID_MOVE",
+      reason: "wrong-phase",
+    });
     expect(thrownBy(() => play(refused, { t: "move", dir: "back" }))).toMatchObject({
       code: "ERR_INVALID_MOVE",
+      reason: "off-territory",
     });
   });
 });

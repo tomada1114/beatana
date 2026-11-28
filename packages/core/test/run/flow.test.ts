@@ -14,12 +14,12 @@ import { attackOf, streamAt } from "../battle/helpers.js";
 import {
   EVERY_MOVE,
   LINEUPS,
-  REFUSED,
   STRIKE,
   WAIT,
   after,
   quiet,
   refusalOf,
+  refused,
   runOf,
 } from "./helpers.js";
 
@@ -71,17 +71,18 @@ describe("phase weapon", () => {
     "refuses the weapon %o",
     (id) => {
       expect(refusalOf(start, { t: "weapon", id } as unknown as Move)).toStrictEqual(
-        REFUSED,
+        refused("unknown-weapon"),
       );
     },
   );
 
-  it.each([...EVERY_MOVE.filter((move) => move.t !== "weapon"), UNKNOWN])(
-    "refuses $t",
-    (move) => {
-      expect(refusalOf(start, move)).toStrictEqual(REFUSED);
-    },
-  );
+  it.each(EVERY_MOVE.filter((move) => move.t !== "weapon"))("refuses $t", (move) => {
+    expect(refusalOf(start, move)).toStrictEqual(refused("wrong-phase"));
+  });
+
+  it("refuses a kind of move the rules do not know", () => {
+    expect(refusalOf(start, UNKNOWN)).toStrictEqual(refused("not-a-move"));
+  });
 });
 
 describe("phase battle", () => {
@@ -123,11 +124,19 @@ describe("phase battle", () => {
   it.each([
     { t: "move", dir: "back" },
     { t: "move", dir: "up" },
+  ] as const)("refuses a step off the territory: $dir", (move) => {
+    expect(refusalOf(runOf({ player: { col: 1, row: 1 } }), move)).toStrictEqual(
+      refused("off-territory"),
+    );
+  });
+
+  it.each([
     { t: "move", dir: "sideways" },
-  ])("refuses a step off the territory: $dir", (move) => {
-    expect(
-      refusalOf(runOf({ player: { col: 1, row: 1 } }), move as Move),
-    ).toStrictEqual(REFUSED);
+    { t: "move", dir: "constructor" },
+    { t: "move" },
+    UNKNOWN,
+  ])("refuses the malformed move %o", (move) => {
+    expect(refusalOf(runOf(), move as Move)).toStrictEqual(refused("not-a-move"));
   });
 
   it.each([
@@ -135,9 +144,8 @@ describe("phase battle", () => {
     { t: "take", slot: 0 },
     { t: "reroll" },
     { t: "continue" },
-    UNKNOWN,
   ] as const)("refuses $t", (move) => {
-    expect(refusalOf(runOf(), move)).toStrictEqual(REFUSED);
+    expect(refusalOf(runOf(), move)).toStrictEqual(refused("wrong-phase"));
   });
 
   it("fights bare-handed, by the config's own numbers, without a main weapon", () => {
@@ -267,20 +275,23 @@ describe("phase interlude", () => {
     ).toStrictEqual(LINEUPS[battle]);
   });
 
-  it.each([...EVERY_MOVE.filter((move) => move.t !== "continue"), UNKNOWN])(
-    "refuses $t",
-    (move) => {
-      expect(refusalOf(won, move)).toStrictEqual(REFUSED);
-    },
-  );
+  it.each(EVERY_MOVE.filter((move) => move.t !== "continue"))("refuses $t", (move) => {
+    expect(refusalOf(won, move)).toStrictEqual(refused("wrong-phase"));
+  });
+
+  it("refuses a kind of move the rules do not know", () => {
+    expect(refusalOf(won, UNKNOWN)).toStrictEqual(refused("not-a-move"));
+  });
 });
 
 describe("phase over", () => {
   it.each([...EVERY_MOVE, UNKNOWN])("refuses $t", (move) => {
-    expect(refusalOf(runOf({ phase: "over" }), move)).toStrictEqual(REFUSED);
+    expect(refusalOf(runOf({ phase: "over" }), move)).toStrictEqual(
+      refused("game-over"),
+    );
     expect(
       refusalOf(runOf({ phase: "over", player: { health: 0 } }), move),
-    ).toStrictEqual(REFUSED);
+    ).toStrictEqual(refused("game-over"));
   });
 });
 

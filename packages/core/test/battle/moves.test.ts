@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { InvalidMoveError } from "../../src/index.js";
+import { InvalidMoveError, type InvalidMoveReason } from "../../src/index.js";
 import {
   applyMove,
   canApply,
@@ -48,10 +48,12 @@ const MALFORMED: readonly (readonly [string, unknown])[] = [
 ];
 
 // What a refused move must look like from outside: canApply false, applyMove
-// throwing ERR_INVALID_MOVE, and the state as it was.
-const REJECTED = { applies: false, code: "ERR_INVALID_MOVE", unchanged: true };
+// throwing ERR_INVALID_MOVE for the reason given, and the state as it was.
+function rejected(reason: InvalidMoveReason): unknown {
+  return { applies: false, code: "ERR_INVALID_MOVE", reason, unchanged: true };
+}
 
-function outcomeOf(state: State, move: Move): typeof REJECTED | { thrown: unknown } {
+function outcomeOf(state: State, move: Move): unknown {
   const before = JSON.stringify(state);
   const error = thrownBy(() => applyMove(state, move));
   if (!(error instanceof InvalidMoveError)) {
@@ -60,6 +62,7 @@ function outcomeOf(state: State, move: Move): typeof REJECTED | { thrown: unknow
   return {
     applies: canApply(state, move),
     code: error.code,
+    reason: error.reason,
     unchanged: JSON.stringify(state) === before,
   };
 }
@@ -77,7 +80,9 @@ describe("canApply and applyMove", () => {
     (col, row, dir) => {
       const state = stateOf({ player: { col, row } });
 
-      expect(outcomeOf(state, { t: "move", dir })).toStrictEqual(REJECTED);
+      expect(outcomeOf(state, { t: "move", dir })).toStrictEqual(
+        rejected("off-territory"),
+      );
     },
   );
 
@@ -89,19 +94,24 @@ describe("canApply and applyMove", () => {
     expect(JSON.stringify(state)).toBe(before);
   });
 
-  it.each(["weapon", "pick", "interlude", "over"] as const)(
-    "reject every battle move in phase %s",
-    (phase: Phase) => {
+  it.each([
+    ["weapon", "wrong-phase"],
+    ["pick", "wrong-phase"],
+    ["interlude", "wrong-phase"],
+    ["over", "game-over"],
+  ] as const)(
+    "reject every battle move in phase %s as %s",
+    (phase: Phase, reason: InvalidMoveReason) => {
       const state = stateOf({ phase });
 
       expect(BEAT_MOVES.map((move) => outcomeOf(state, move))).toStrictEqual(
-        BEAT_MOVES.map(() => REJECTED),
+        BEAT_MOVES.map(() => rejected(reason)),
       );
     },
   );
 
   it.each(MALFORMED)("reject %s", (_label, move) => {
-    expect(outcomeOf(stateOf(), move as Move)).toStrictEqual(REJECTED);
+    expect(outcomeOf(stateOf(), move as Move)).toStrictEqual(rejected("not-a-move"));
   });
 
   it("answer without changing the state", () => {

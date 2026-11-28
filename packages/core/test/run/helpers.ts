@@ -6,6 +6,7 @@ import {
   type Build,
   type Enemy,
   type EnemySpawn,
+  type InvalidMoveReason,
   type Move,
   type Player,
   type State,
@@ -129,9 +130,12 @@ export function refusalOf(state: State, move: Move): unknown {
   return {
     can: canApply(state, move),
     code: error instanceof InvalidMoveError ? error.code : error,
+    reason: error instanceof InvalidMoveError ? error.reason : undefined,
     untouched: JSON.stringify(state) === frozen,
   };
 }
 
-/** What `refusalOf` gives for a refused move: nothing applied, nothing changed. */
-export const REFUSED = { can: false, code: "ERR_INVALID_MOVE", untouched: true };
+/** What `refusalOf` gives for a move refused for `reason`: nothing applied, nothing changed. */
+export function refused(reason: InvalidMoveReason): unknown {
+  return { can: false, code: "ERR_INVALID_MOVE", reason, untouched: true };
+}

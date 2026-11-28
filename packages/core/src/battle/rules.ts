@@ -29,29 +29,43 @@ const MOVE_KINDS: ReadonlySet<string> = new Set<Move["t"]>([
   "wait",
 ]);
 
+function phaseRefusal(phase: Phase): InvalidMoveReason | undefined {
+  switch (phase) {
+    case "battle":
+      return undefined;
+    case "over":
+      return "game-over";
+    case "weapon":
+    case "pick":
+    case "interlude":
+      return "wrong-phase";
+  }
+}
+
 /**
  * Reads a move against the state: the action to play, or why there is none.
  *
  * @remarks
- * The reasons are the nearest of the two `InvalidMoveError` knows: `game-over`
- * for a state that is not in a battle, `cell-out-of-range` for a step off the
- * territory and for a move that is not a battle move.
+ * `game-over` for a finished state, `wrong-phase` for any other state not in
+ * a battle, `not-a-move` for a kind that is not a battle move or a step
+ * without a direction, and `off-territory` for a step off the territory.
  */
 function actionOf(state: Arena, move: Move): Action | InvalidMoveReason {
-  if (state.phase !== "battle") {
-    return "game-over";
+  const refusal = phaseRefusal(state.phase);
+  if (refusal !== undefined) {
+    return refusal;
   }
   if (!MOVE_KINDS.has(move.t)) {
-    return "cell-out-of-range";
+    return "not-a-move";
   }
   switch (move.t) {
     case "move": {
       const step = STEPS.get(move.dir);
       if (step === undefined) {
-        return "cell-out-of-range";
+        return "not-a-move";
       }
       const to = { col: state.player.col + step.col, row: state.player.row + step.row };
-      return isPlayerCell(state.config, to) ? { t: "move", to } : "cell-out-of-range";
+      return isPlayerCell(state.config, to) ? { t: "move", to } : "off-territory";
     }
     case "strike":
     case "charge":
@@ -123,7 +137,19 @@ function phaseAfter(beat: Beat): Phase {
  * a move it refuses spends no beat.
  */
 export function canApply(state: Arena, move: Move): boolean {
-  return typeof actionOf(state, move) !== "string";
+  return refusalOf(state, move) === undefined;
+}
+
+/**
+ * Why the state refuses the move, or `undefined` when `canApply` is true.
+ *
+ * @remarks
+ * The run reads a battle move's refusal through it, so `InvalidMoveError`
+ * names the same reason through the run as through a bare battle.
+ */
+export function refusalOf(state: Arena, move: Move): InvalidMoveReason | undefined {
+  const action = actionOf(state, move);
+  return typeof action === "string" ? action : undefined;
 }
 
 /**

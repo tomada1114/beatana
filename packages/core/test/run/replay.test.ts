@@ -224,7 +224,7 @@ describe("replay", () => {
     expect(error).toBeInstanceOf(InvalidMoveError);
     expect(error).toMatchObject({
       code: "ERR_INVALID_MOVE",
-      reason: "cell-out-of-range",
+      reason: "wrong-phase",
     });
   });
 
