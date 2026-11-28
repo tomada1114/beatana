@@ -1,3 +1,5 @@
+import { resumePrng } from "../prng.js";
+
 import { isEnemyCell, sameCell } from "./board.js";
 import type { AttackKind, BattleConfig, EnemyKind } from "./config.js";
 import { cycleOf } from "./enemies.js";
@@ -17,7 +19,7 @@ export interface BattleSetup {
   readonly health: number;
   /** The line-up: at least one enemy, on distinct cells of the enemy territory. */
   readonly enemies: readonly EnemySpawn[];
-  /** Where the enemy stream stands, read as an unsigned 32-bit integer. */
+  /** Where the enemy stream stands; the state keeps a copy. */
   readonly enemyStream: Stream;
 }
 
@@ -52,8 +54,9 @@ function isValidSpawn(
  * @param config - The parameters the battle is played under; the state
  *   carries them.
  * @throws RangeError when `setup.health` is not an integer of at least 1, when
- *   there is no enemy, or when an enemy has an unknown kind, stands outside
- *   the enemy territory, or shares its cell with another.
+ *   there is no enemy, when an enemy has an unknown kind, stands outside the
+ *   enemy territory, or shares its cell with another, or when
+ *   `setup.enemyStream` is not a generator's four words.
  */
 export function createBattle(config: BattleConfig, setup: BattleSetup): State {
   if (!Number.isInteger(setup.health) || setup.health < 1) {
@@ -72,7 +75,7 @@ export function createBattle(config: BattleConfig, setup: BattleSetup): State {
   return {
     phase: "battle",
     config,
-    streams: { enemy: setup.enemyStream >>> 0 },
+    streams: { enemy: resumePrng(setup.enemyStream).state() },
     player: {
       col: config.player.startCol,
       row: config.player.startRow,

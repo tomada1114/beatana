@@ -1,3 +1,4 @@
+import { createPrng } from "../../src/index.js";
 import {
   BATTLE_CONFIG,
   type AnnouncedAttack,
@@ -9,7 +10,20 @@ import {
   type Phase,
   type Player,
   type State,
+  type Stream,
 } from "../../src/battle/index.js";
+
+/**
+ * Where the generator of `seed` stands after `drawn` values: the stream a
+ * test expects, counted along the sequences prng.test.ts freezes.
+ */
+export function streamAt(seed: number, drawn: number): Stream {
+  const prng = createPrng(seed);
+  for (let count = 0; count < drawn; count += 1) {
+    prng.nextU32();
+  }
+  return prng.state();
+}
 
 // What requirements §3.3 gives each kind as a battle starts, spelled out so a
 // hand-built state does not depend on createBattle.
@@ -56,6 +70,10 @@ export function attackOf(
 export interface StateChange {
   readonly phase?: Phase;
   readonly config?: BattleConfig;
+  /**
+   * The seed the enemy stream is named by. The stream stands one value into
+   * that seed's sequence, so a beat's draws are the values after the first.
+   */
   readonly stream?: number;
   readonly player?: Partial<Player>;
   readonly enemies?: readonly Enemy[];
@@ -67,7 +85,7 @@ export function stateOf(change: StateChange = {}): State {
   return {
     phase: change.phase ?? "battle",
     config: change.config ?? BATTLE_CONFIG,
-    streams: { enemy: change.stream ?? 0 },
+    streams: { enemy: streamAt(change.stream ?? 0, 1) },
     player: { col: 2, row: 2, health: 10, charge: 0, ...change.player },
     enemies: change.enemies ?? [enemyOf("spearman", 5, 2)],
     lastBeat: change.lastBeat ?? [],

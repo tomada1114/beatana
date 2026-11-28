@@ -11,7 +11,7 @@ import {
 } from "../../src/battle/index.js";
 import { thrownBy } from "../thrown-by.js";
 
-import { enemyOf, stateOf } from "./helpers.js";
+import { enemyOf, stateOf, streamAt } from "./helpers.js";
 
 const BEAT_MOVES: readonly Move[] = [
   { t: "move", dir: "up" },
@@ -283,13 +283,13 @@ describe("strike", () => {
   });
 
   it("spends the beat and hits nothing with no enemy in the row", () => {
-    const state = stateOf({ stream: 0, enemies: [enemyOf("spearman", 5, 1)] });
+    const state = stateOf({ enemies: [enemyOf("spearman", 5, 1)] });
 
     const next = applyMove(state, { t: "strike" });
 
     expect(next.enemies.map((enemy) => enemy.health)).toStrictEqual([6]);
     expect(next.lastBeat).toStrictEqual([]);
-    expect(next.streams.enemy).not.toBe(0);
+    expect(next.enemies.map((enemy) => enemy.timer)).toStrictEqual([2]);
   });
 
   it.each([
@@ -319,11 +319,11 @@ describe("charge", () => {
   });
 
   it("spends the beat at a charge of 2", () => {
-    const state = stateOf({ stream: 0, player: { charge: 2 } });
+    const state = stateOf({ player: { charge: 2 } });
 
     const next = applyMove(state, { t: "charge" });
 
-    expect(next.streams.enemy).not.toBe(0);
+    expect(next.enemies.map((enemy) => enemy.timer)).toStrictEqual([2]);
     expect(next.lastBeat).toStrictEqual([]);
   });
 });
@@ -342,25 +342,30 @@ describe("wait and parry", () => {
 });
 
 describe("a beat", () => {
-  // The first values of the xoshiro128** sequences frozen in prng.test.ts.
-  it.each([
-    [0, 1789933344],
-    [1, 393288148],
-    [0xffffffff, 4104197751],
-  ])("moves the enemy stream on: seed %d", (stream, next) => {
-    const state = stateOf({ stream });
+  it.each([0, 1, 0xffffffff])(
+    "leaves the enemy stream where it stood when no enemy draws: seed %d",
+    (stream) => {
+      const state = stateOf({ stream });
 
-    expect(applyMove(state, { t: "wait" }).streams).toStrictEqual({ enemy: next });
-  });
+      const next = applyMove(state, { t: "wait" });
+
+      expect(next.streams).toStrictEqual({ enemy: streamAt(stream, 1) });
+      expect(next.streams.enemy).not.toBe(state.streams.enemy);
+    },
+  );
 
   it("carries over what a wider state holds beside the battle", () => {
-    const state = { ...stateOf(), streams: { enemy: 0, offers: 9 }, spirit: 4 };
+    const state = {
+      ...stateOf(),
+      streams: { enemy: streamAt(0, 1), offers: 9 },
+      spirit: 4,
+    };
 
     const next = applyMove(state, { t: "wait" });
 
     expect(next).toMatchObject({
       spirit: 4,
-      streams: { enemy: 1789933344, offers: 9 },
+      streams: { enemy: streamAt(0, 1), offers: 9 },
     });
   });
 

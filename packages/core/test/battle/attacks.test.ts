@@ -257,7 +257,6 @@ describe("parry", () => {
   it("does nothing on a beat no attack lands, and the beat is spent", () => {
     const mark = attackOf("mark", MARK_CELLS, 2);
     const state = stateOf({
-      stream: 0,
       enemies: [enemyOf("archer", 6, 1, { timer: 99, announced: [mark] })],
     });
 
@@ -270,7 +269,6 @@ describe("parry", () => {
       announced: [{ ...mark, beats: 1 }],
     });
     expect(next.lastBeat).toStrictEqual([]);
-    expect(next.streams.enemy).not.toBe(0);
   });
 
   it("does nothing against an attack that lands beside the player", () => {

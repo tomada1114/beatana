@@ -1,10 +1,10 @@
 import { InvalidMoveError, type InvalidMoveReason } from "../errors.js";
+import { resumePrng } from "../prng.js";
 
 import { hurtEnemy, openBeat, type Beat } from "./beat.js";
 import { isPlayerCell } from "./board.js";
 import { advanceEnemies } from "./enemies.js";
 import type { Cell, Move, Phase, State } from "./state.js";
-import { openStream } from "./stream.js";
 
 /** A move found legal: a step carries the cell it leads to. */
 type Action =
@@ -143,8 +143,8 @@ export function applyMove(state: State, move: Move): State {
   if (typeof action === "string") {
     throw new InvalidMoveError(action);
   }
-  const stream = openStream(state.streams.enemy);
-  const beat = openBeat(state, stream.prng);
+  const prng = resumePrng(state.streams.enemy);
+  const beat = openBeat(state, prng);
   act(beat, action);
   fireSubWeapons();
   advanceEnemies(beat);
@@ -152,7 +152,7 @@ export function applyMove(state: State, move: Move): State {
   return {
     ...state,
     phase: phaseAfter(beat),
-    streams: { ...state.streams, enemy: stream.next },
+    streams: { ...state.streams, enemy: prng.state() },
     player: beat.player,
     enemies: beat.enemies,
     lastBeat: beat.events,

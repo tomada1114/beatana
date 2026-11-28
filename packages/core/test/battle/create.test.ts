@@ -15,11 +15,11 @@ const SETUP: BattleSetup = {
     { kind: "spearman", col: 5, row: 2 },
     { kind: "archer", col: 7, row: 1 },
   ],
-  enemyStream: 7,
+  enemyStream: [7, 8, 9, 10],
 };
 
 function setupOf(enemies: readonly EnemySpawn[], health = 10): BattleSetup {
-  return { health, enemies, enemyStream: 7 };
+  return { health, enemies, enemyStream: [7, 8, 9, 10] };
 }
 
 describe("createBattle", () => {
@@ -27,7 +27,7 @@ describe("createBattle", () => {
     expect(createBattle(BATTLE_CONFIG, SETUP)).toStrictEqual({
       phase: "battle",
       config: BATTLE_CONFIG,
-      streams: { enemy: 7 },
+      streams: { enemy: [7, 8, 9, 10] },
       player: { col: 2, row: 2, health: 10, charge: 0 },
       enemies: [
         {
@@ -76,19 +76,27 @@ describe("createBattle", () => {
     expect(state.player).toStrictEqual({ col: 2, row: 2, health, charge: 0 });
   });
 
-  it.each([
-    ["0", 0, 0],
-    ["a negative one is its unsigned twin", -1, 0xffffffff],
-    ["one above 2^32 wraps", 2 ** 32 + 5, 5],
-    ["a fractional one is truncated", 7.9, 7],
-  ])(
-    "reads the enemy stream as an unsigned 32-bit integer: %s",
-    (_label, given, kept) => {
-      const state = createBattle(BATTLE_CONFIG, { ...SETUP, enemyStream: given });
+  it("keeps a copy of the enemy stream's four words", () => {
+    const state = createBattle(BATTLE_CONFIG, SETUP);
 
-      expect(state.streams).toStrictEqual({ enemy: kept });
-    },
-  );
+    expect(state.streams).toStrictEqual({ enemy: [7, 8, 9, 10] });
+    expect(state.streams.enemy).not.toBe(SETUP.enemyStream);
+  });
+
+  it.each([
+    ["all zero", [0, 0, 0, 0]],
+    ["three words", [7, 8, 9]],
+    ["a negative word", [7, -8, 9, 10]],
+    ["a fractional word", [7, 8.5, 9, 10]],
+    ["one number", 7],
+  ])("refuses an enemy stream that is not a generator's words: %s", (_label, given) => {
+    // A setup can come from stored JSON, so the tuple type proves nothing.
+    const setup = { ...SETUP, enemyStream: given as never };
+
+    expect(thrownBy(() => createBattle(BATTLE_CONFIG, setup))).toBeInstanceOf(
+      RangeError,
+    );
+  });
 
   it("accepts every cell of the enemy territory", () => {
     const cells = [5, 6, 7].flatMap((col) => [1, 2, 3].map((row) => ({ col, row })));
