@@ -10,10 +10,10 @@ export interface TileStyle {
 }
 
 const TILE_STYLES: readonly TileStyle[] = [
-  { glyph: "●", fill: colors.tile0.hex },
-  { glyph: "▲", fill: colors.tile1.hex },
-  { glyph: "■", fill: colors.tile2.hex },
-  { glyph: "◆", fill: colors.tile3.hex },
+  { glyph: "●", fill: colors.sampleTile0.hex },
+  { glyph: "▲", fill: colors.sampleTile1.hex },
+  { glyph: "■", fill: colors.sampleTile2.hex },
+  { glyph: "◆", fill: colors.sampleTile3.hex },
 ];
 
 /**

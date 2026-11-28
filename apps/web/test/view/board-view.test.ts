@@ -160,22 +160,22 @@ describe("moveFocus", () => {
 });
 
 describe("focusRect", () => {
-  it("puts a 2 px ring 4 px outside the control", () => {
-    expect(layout.focusRing).toBe(2);
+  it("puts a 4 px ring 4 px outside the control", () => {
+    expect(layout.focusRing).toBe(4);
     expect(layout.focusOffset).toBe(4);
-    // The stroke is centred on the path: 4 px gap plus half the 2 px ring.
+    // The stroke is centred on the path: 4 px gap plus half the 4 px ring.
     expect(focusRect(100, 200, 112, 112)).toEqual({
-      x: 39,
-      y: 139,
-      width: 122,
-      height: 122,
+      x: 38,
+      y: 138,
+      width: 124,
+      height: 124,
     });
   });
 });
 
 describe("channels", () => {
   it("splits bg into its RGB channels", () => {
-    expect(channels(colors.bg.hex)).toEqual([0x15, 0x17, 0x1c]);
+    expect(channels(colors.bg.hex)).toEqual([0x0c, 0x0c, 0x0e]);
     expect(channels(0xffffff)).toEqual([255, 255, 255]);
     expect(channels(0)).toEqual([0, 0, 0]);
   });

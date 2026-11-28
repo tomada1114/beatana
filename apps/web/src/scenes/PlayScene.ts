@@ -100,7 +100,7 @@ export class PlayScene extends Phaser.Scene {
     for (const cell of toView(this.state).cells) {
       const body = this.add.graphics({ x: cell.x, y: cell.y });
       const glyph = this.add
-        .text(cell.x, cell.y, "", textStyle(type.heading, colors.glyphOnTile.css))
+        .text(cell.x, cell.y, "", textStyle(type.heading, colors.sampleGlyphOnTile.css))
         .setOrigin(0.5);
       onTap(this.add.zone(cell.x, cell.y, layout.tileSize, layout.tileSize), () => {
         this.cursor = cell.cell;
@@ -154,8 +154,8 @@ export class PlayScene extends Phaser.Scene {
         this.tweens.add({
           targets,
           scale: layout.movePopScale,
-          duration: motion.moveMs / 2,
-          ease: motion.moveEase,
+          duration: motion.playerMs / 2,
+          ease: motion.playerEase,
           yoyo: true,
         });
       }
