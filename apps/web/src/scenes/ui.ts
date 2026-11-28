@@ -1,6 +1,8 @@
 import * as Phaser from "phaser";
 
-import { colors, layout, motion, radius, space, type } from "../theme/tokens.js";
+import { prefersReducedMotion } from "../platform/reduced-motion.js";
+import { colors, layout, radius, space, type } from "../theme/tokens.js";
+import { sceneFadeMs } from "../view/feedback.js";
 import { channels, focusRect } from "../view/focus.js";
 
 /** A text style from the tokens. */
@@ -188,17 +190,25 @@ export function markScene(scene: Phaser.Scene, name: string): void {
   });
 }
 
-/** Fades the camera out to `bg`, then starts `key` with `data`. */
+/** Fades the camera out to `bg`, then starts `key` with `data`; a cut under reduced motion. */
 export function fadeTo(scene: Phaser.Scene, key: string, data?: object): void {
+  const ms = sceneFadeMs(prefersReducedMotion());
+  // A 0 ms camera fade is not relied on to report its end: a cut starts at once.
+  if (ms === 0) {
+    scene.scene.start(key, data);
+    return;
+  }
   const [r, g, b] = channels(colors.bg.hex);
   scene.cameras.main.once(Phaser.Cameras.Scene2D.Events.FADE_OUT_COMPLETE, () => {
     scene.scene.start(key, data);
   });
-  scene.cameras.main.fadeOut(motion.sceneFadeMs, r, g, b);
+  scene.cameras.main.fadeOut(ms, r, g, b);
 }
 
-/** Fades the camera in from `bg` as a scene opens. */
+/** Fades the camera in from `bg` as a scene opens; a cut under reduced motion. */
 export function fadeIn(scene: Phaser.Scene): void {
+  const ms = sceneFadeMs(prefersReducedMotion());
+  if (ms === 0) return;
   const [r, g, b] = channels(colors.bg.hex);
-  scene.cameras.main.fadeIn(motion.sceneFadeMs, r, g, b);
+  scene.cameras.main.fadeIn(ms, r, g, b);
 }
